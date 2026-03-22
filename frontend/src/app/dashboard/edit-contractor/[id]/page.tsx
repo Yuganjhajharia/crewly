@@ -1,0 +1,696 @@
+// @ts-nocheck
+// @ts-nocheck
+"use client";
+
+import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input, Select, Textarea } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { TRADES, RATE_TYPES, LOCATION_PREFERENCES, AVAILABILITY_TYPES } from "@/constants";
+import {
+  UserPlus, CheckCircle, ArrowLeft, Loader2,
+  ArrowRight, Briefcase, GraduationCap, MapPin,
+  IndianRupee, User, Check, X, Clock, Globe,
+  Calendar, FileText, Upload
+} from "lucide-react";
+import Link from "next/link";
+import { FileUpload } from "@/components/ui/file-upload";
+import { trpc } from "@/lib/trpc/client";
+
+const STEPS = [
+  { id: 1, title: "Basic Info", icon: User },
+  { id: 2, title: "Skills & Experience", icon: GraduationCap },
+  { id: 3, title: "Rate & Location", icon: IndianRupee },
+  { id: 4, title: "Profile Summary", icon: Briefcase },
+];
+
+export default function EditContractorPage() {
+  const params = useParams();
+  const contractorId = parseInt(params.id as string);
+  const { data: contractor, isLoading } = trpc.contractors.getById.useQuery({ id: contractorId }, { enabled: !isNaN(contractorId) });
+  const [currentStep, setCurrentStep] = useState(1);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+  const [currentSecondarySkill, setCurrentSecondarySkill] = useState("");
+  const [currentLocation, setCurrentLocation] = useState("");
+  const [currentCert, setCurrentCert] = useState("");
+
+  const [formData, setFormData] = useState<any>({
+    name: "",
+    trade: TRADES[0] || "Oracle Consultant",
+    primarySkill: "",
+    secondarySkills: [] as string[],
+    experienceYears: "",
+    relevantExperience: "",
+    certifications: [] as string[],
+    location: "",
+    locationPreference: "open" as "offshore" | "onsite" | "open",
+    specificLocations: [] as string[],
+    rateType: "daily" as "hourly" | "daily" | "monthly",
+    rateAmount: "",
+    availabilityType: "immediate" as "immediate" | "scheduled",
+    availableFrom: "",
+    bio: "",
+    resumeUrl: "",
+  });
+
+  
+  useEffect(() => {
+    if (contractor) {
+      setFormData({
+        name: contractor.name || "",
+        trade: contractor.trade || "Oracle Consultant",
+        primarySkill: contractor.primarySkill || "",
+        secondarySkills: contractor.secondarySkills || [],
+        experienceYears: contractor.experienceYears ? String(contractor.experienceYears) : "",
+        relevantExperience: contractor.relevantExperience ? String(contractor.relevantExperience) : "",
+        certifications: [],
+        location: contractor.location || "",
+        locationPreference: (contractor.locationPreference as any) || "open",
+        specificLocations: (contractor.specificLocations as any) || [],
+        rateType: (contractor.rateType as any) || "daily",
+        rateAmount: contractor.dayRate ? String(contractor.dayRate) : (contractor.rateAmount ? String(contractor.rateAmount) : ""),
+        availabilityType: (contractor.availabilityType as any) || "immediate",
+        availableFrom: contractor.availableFrom && typeof contractor.availableFrom === 'string' ? contractor.availableFrom.split('T')[0] : "",
+        bio: contractor.bio || "",
+        resumeUrl: contractor.resumeUrl || "",
+        videoUrl: contractor.videoUrl || "",
+      });
+    }
+  }, [contractor]);
+
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center bg-bg-main"><Loader2 size={32} className="animate-spin text-primary" /></div>;
+  }
+
+  const utils = trpc.useUtils();
+  const updateContractor = trpc.contractors.update.useMutation({
+    onSuccess: () => {
+      utils.contractors.getMine.invalidate();
+      utils.contractors.getAll.invalidate();
+      setSubmitted(true);
+    },
+    onError: (err) => {
+      setError(err.message || "Failed to update resource");
+    },
+  });
+
+  const handleChange = (field: string, value: any) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const addSecondarySkill = () => {
+    if (currentSecondarySkill.trim() && !formData.secondarySkills.includes(currentSecondarySkill.trim())) {
+      setFormData(prev => ({ ...prev, secondarySkills: [...prev.secondarySkills, currentSecondarySkill.trim()] }));
+      setCurrentSecondarySkill("");
+    }
+  };
+
+  const removeSecondarySkill = (skillToRemove: string) => {
+    setFormData(prev => ({ ...prev, secondarySkills: prev.secondarySkills.filter(s => s !== skillToRemove) }));
+  };
+
+  const addLocation = () => {
+    if (currentLocation.trim() && !formData.specificLocations.includes(currentLocation.trim())) {
+      setFormData(prev => ({ ...prev, specificLocations: [...prev.specificLocations, currentLocation.trim()] }));
+      setCurrentLocation("");
+    }
+  };
+
+  const removeLocation = (loc: string) => {
+    setFormData(prev => ({ ...prev, specificLocations: prev.specificLocations.filter(l => l !== loc) }));
+  };
+
+  const addCert = () => {
+    if (currentCert.trim() && !formData.certifications.includes(currentCert.trim())) {
+      setFormData(prev => ({ ...prev, certifications: [...prev.certifications, currentCert.trim()] }));
+      setCurrentCert("");
+    }
+  };
+
+  const removeCert = (certToRemove: string) => {
+    setFormData(prev => ({ ...prev, certifications: prev.certifications.filter(c => c !== certToRemove) }));
+  };
+
+  const getRateLabel = () => {
+    switch (formData.rateType) {
+      case "hourly": return "/ hr";
+      case "daily": return "/ day";
+      case "monthly": return "/ mo";
+    }
+  };
+
+  const handleNext = () => {
+    setError("");
+    if (currentStep === 1) {
+      if (!formData.name.trim()) return setError("Please provide a name.");
+      if (!formData.primarySkill.trim()) return setError("Please provide a primary skill.");
+    }
+    if (currentStep === 2) {
+      const exp = parseInt(formData.experienceYears);
+      if (isNaN(exp) || exp < 0) return setError("Please provide valid years of total experience.");
+      const relExp = parseInt(formData.relevantExperience);
+      if (formData.relevantExperience && (isNaN(relExp) || relExp < 0)) return setError("Please provide valid relevant experience.");
+      if (formData.relevantExperience && relExp > exp) return setError("Relevant experience cannot exceed total experience.");
+    }
+    if (currentStep === 3) {
+      if (!formData.location.trim()) return setError("Please provide a base location.");
+      const rate = parseInt(formData.rateAmount);
+      if (isNaN(rate) || rate <= 0) return setError("Please provide a valid rate amount.");
+      if (formData.availabilityType === "scheduled") {
+        if (!formData.availableFrom) {
+          return setError("Please select an available-from date.");
+        }
+        const today = new Date().toISOString().split('T')[0];
+        if (formData.availableFrom < today) {
+          return setError("Available date cannot be in the past.");
+        }
+      }
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setCurrentStep((prev) => prev + 1);
+  };
+
+  const handleBack = () => {
+    setError("");
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setCurrentStep(prev => prev - 1);
+  };
+
+  const handleSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setError("");
+
+    if (!formData.bio.trim()) return setError("Please provide a short bio to complete the profile.");
+    if (!formData.resumeUrl) return setError("Please upload a resume to complete the profile.");
+
+    updateContractor.mutate({
+      contractorId,
+      name: formData.name,
+      trade: formData.trade,
+      primarySkill: formData.primarySkill,
+      secondarySkills: formData.secondarySkills,
+      experienceYears: Number(formData.experienceYears) || 0,
+      relevantExperience: formData.relevantExperience ? Number(formData.relevantExperience) : null,
+      location: formData.location,
+      locationPreference: formData.locationPreference,
+      specificLocations: formData.specificLocations,
+      rateType: formData.rateType,
+      rateAmount: formData.rateAmount ? Number(formData.rateAmount) : undefined,
+      dayRate: formData.rateAmount ? Number(formData.rateAmount) : undefined,
+      availabilityType: formData.availabilityType,
+      availableFrom: formData.availabilityType === "scheduled" ? formData.availableFrom : undefined,
+      bio: formData.bio,
+      resumeUrl: formData.resumeUrl || undefined,
+    });
+  };
+
+  if (submitted) {
+    return (
+      <div className="max-w-2xl mx-auto py-16 animate-in fade-in zoom-in slide-in-from-bottom-8 duration-700">
+        <Card className="p-12 text-center border-0 shadow-[0_20px_60px_rgb(0,0,0,0.08)] relative overflow-hidden bg-white">
+          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-500/10 rounded-full blur-[100px] -mr-40 -mt-40 animate-pulse-slow" />
+          <div className="absolute bottom-0 left-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -ml-20 -mb-20" />
+
+          <div className="relative z-10 flex flex-col items-center">
+            <div className="w-28 h-28 rounded-full flex items-center justify-center mx-auto mb-8 shadow-xl relative backdrop-blur-sm bg-gradient-to-br from-emerald-400 to-emerald-600 border-4 border-white">
+              <div className="absolute inset-0 rounded-full border border-emerald-500/30 animate-ping opacity-20"></div>
+              <CheckCircle size={56} className="text-white drop-shadow-md" strokeWidth={2.5} />
+            </div>
+
+            <h2 className="text-4xl font-black text-text-primary tracking-tight mb-4">
+              Profile Updated
+            </h2>
+            <p className="text-lg text-text-secondary mb-12 max-w-md mx-auto leading-relaxed">
+              <span className="font-bold text-text-primary mr-1">{formData.name}'s</span>
+              profile has been successfully updated with your latest changes.
+            </p>
+
+            <div className="flex flex-col sm:flex-row gap-4 justify-center w-full max-w-md">
+              <Link href={`/dashboard/contractors/${contractorId}`} className="w-full">
+                <Button className="w-full h-14 shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all font-bold text-base hover:-translate-y-0.5">
+                  View Updated Profile
+                </Button>
+              </Link>
+              <Link href="/dashboard/bench" className="w-full">
+                <Button variant="secondary" className="w-full h-14 bg-white/50 border-2 border-border/50 hover:bg-bg-main hover:border-primary/30 font-bold transition-all">
+                  Return to Bench
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
+      <Link
+        href={`/dashboard/contractors/${contractorId}`}
+        className="inline-flex items-center gap-2 text-sm font-semibold text-text-secondary hover:text-primary transition-colors hover:-translate-x-1 duration-300"
+      >
+        <ArrowLeft size={16} /> Back to Bench
+      </Link>
+
+      <div className="bg-white rounded-t-2xl shadow-sm border border-border p-6 sm:p-8 relative overflow-hidden">
+        {/* Progress Bar Background */}
+        <div className="absolute top-0 left-0 w-full h-1.5 bg-border/50">
+          <div
+            className="h-full bg-gradient-to-r from-primary/80 to-primary transition-all duration-500 ease-in-out"
+            style={{ width: `${(currentStep / STEPS.length) * 100}%` }}
+          />
+        </div>
+
+        <div className="flex items-center gap-4 mb-8 pt-4">
+          <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center shrink-0">
+            <UserPlus size={28} className="text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-text-primary tracking-tight">
+              Edit Resource Profile
+            </h1>
+            <p className="text-text-secondary mt-1">
+              Update the details for this resource's profile.
+            </p>
+          </div>
+        </div>
+
+        {/* Wizard Steps Navigation */}
+        <div className="flex justify-between relative mb-12 mt-4 px-4 sm:px-12">
+          {/* Connecting Line */}
+          <div className="absolute top-1/2 left-8 sm:left-16 right-8 sm:right-16 h-1 bg-border/50 -translate-y-1/2 z-0 rounded-full" />
+
+          {STEPS.map((step) => {
+            const isCompleted = currentStep > step.id;
+            const isCurrent = currentStep === step.id;
+            return (
+              <div key={step.id} className="relative z-10 flex flex-col items-center gap-3 bg-white px-2 transition-transform duration-300" style={{ transform: isCurrent ? 'scale(1.05)' : 'scale(1)' }}>
+                {isCurrent && (
+                  <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full scale-150 -z-10 animate-pulse" />
+                )}
+
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border-2 shadow-sm transition-all duration-500 ${isCompleted ? 'bg-primary border-primary text-white shadow-primary/20' :
+                  isCurrent ? 'bg-white border-primary text-primary shadow-xl shadow-primary/10' :
+                    'bg-bg-section border-border text-text-muted shadow-none'
+                  }`}>
+                  {isCompleted ? <Check size={20} strokeWidth={3} className="animate-in zoom-in duration-300" /> : <step.icon size={20} strokeWidth={isCurrent ? 2.5 : 2} />}
+                </div>
+
+                <span className={`absolute -bottom-6 whitespace-nowrap text-[10px] font-black uppercase tracking-widest hidden sm:block transition-colors duration-300 ${isCurrent ? 'text-primary' : isCompleted ? 'text-text-primary' : 'text-text-muted/70'
+                  }`}>
+                  {step.title}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Error Display */}
+        {error && (
+          <div className="bg-red-50/80 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6 flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
+            <X size={18} className="shrink-0 mt-0.5" />
+            <p className="font-medium">{error}</p>
+          </div>
+        )}
+
+        {/* Form Content */}
+        <div className="min-h-[300px]">
+          {/* STEP 1: Basic Info */}
+          {currentStep === 1 && (
+            <div className="space-y-6 animate-in slide-in-from-right-4 duration-500">
+              <h3 className="text-lg font-bold text-text-primary flex items-center gap-2 mb-2">
+                <User size={20} className="text-primary" />
+                Basic Details
+              </h3>
+
+              <Input
+                label="Resource Full Name"
+                placeholder="e.g. Rajesh Sharma"
+                value={formData.name}
+                onChange={(e) => handleChange("name", e.target.value)}
+                required
+              />
+
+              <Select
+                label="Primary Trade / Category"
+                options={TRADES.map((t) => ({ value: t, label: t }))}
+                value={formData.trade}
+                onChange={(e) => handleChange("trade", e.target.value)}
+                required
+              />
+
+              <Input
+                label="Primary Skill (what they're best known for)"
+                placeholder="e.g. Oracle Fusion PPM, React.js, TIG Welding"
+                value={formData.primarySkill}
+                onChange={(e) => handleChange("primarySkill", e.target.value)}
+                required
+              />
+            </div>
+          )}
+
+          {/* STEP 2: Skills & Experience */}
+          {currentStep === 2 && (
+            <div className="space-y-6 animate-in slide-in-from-right-4 duration-500">
+              <h3 className="text-lg font-bold text-text-primary flex items-center gap-2 mb-2">
+                <GraduationCap size={20} className="text-primary" />
+                Skills & Experience
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Input
+                  label="Total Experience (Years)"
+                  type="number"
+                  placeholder="e.g. 12"
+                  value={formData.experienceYears}
+                  onChange={(e) => handleChange("experienceYears", e.target.value)}
+                  required
+                />
+                <Input
+                  label="Relevant Experience (Years)"
+                  type="number"
+                  placeholder="e.g. 8 (mapped to primary skill)"
+                  value={formData.relevantExperience}
+                  onChange={(e) => handleChange("relevantExperience", e.target.value)}
+                />
+              </div>
+              <p className="text-xs text-text-muted -mt-3">
+                Relevant experience should map to the primary skill. E.g., if total is 12 years but 8 in Oracle Fusion, relevant = 8.
+              </p>
+
+              <div className="space-y-2">
+                <label className="block text-sm font-semibold text-text-primary">Secondary Skills</label>
+                <div className="flex gap-2">
+                  <Input
+                    className="flex-1"
+                    placeholder="e.g. SQL, ABAP, Node.js..."
+                    value={currentSecondarySkill}
+                    onChange={(e) => setCurrentSecondarySkill(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addSecondarySkill())}
+                  />
+                  <Button type="button" variant="secondary" onClick={addSecondarySkill}>Add</Button>
+                </div>
+                {formData.secondarySkills.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-3 pt-2">
+                    {formData.secondarySkills.map(skill => (
+                      <Badge key={skill} variant="default" className="text-xs py-1 px-3 flex items-center gap-1.5 font-medium">
+                        {skill}
+                        <button type="button" onClick={() => removeSecondarySkill(skill)} className="hover:text-red-200 focus:outline-none">
+                          <X size={12} />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-border/50">
+                <label className="block text-sm font-semibold text-text-primary">Certifications (Optional)</label>
+                <div className="flex gap-2">
+                  <Input
+                    className="flex-1"
+                    placeholder="e.g. AWS Solutions Architect, PMP, Oracle Certified"
+                    value={currentCert}
+                    onChange={(e) => setCurrentCert(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCert())}
+                  />
+                  <Button type="button" variant="secondary" onClick={addCert}>Add</Button>
+                </div>
+                {formData.certifications.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-3 pt-2">
+                    {formData.certifications.map(cert => (
+                      <Badge key={cert} className="bg-bg-section text-text-secondary border-border hover:bg-bg-section text-xs py-1 px-3 flex items-center gap-1.5 font-medium">
+                        {cert}
+                        <button type="button" onClick={() => removeCert(cert)} className="hover:text-text-primary focus:outline-none">
+                          <X size={12} />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: Rate, Location & Availability */}
+          {currentStep === 3 && (
+            <div className="space-y-6 animate-in slide-in-from-right-4 duration-500">
+              <h3 className="text-lg font-bold text-text-primary flex items-center gap-2 mb-2">
+                <MapPin size={20} className="text-primary" />
+                Rate, Location & Availability
+              </h3>
+
+              {/* Rate Section */}
+              <div className="bg-bg-section/50 rounded-xl p-5 border border-border/50 space-y-4">
+                <h4 className="text-sm font-bold text-text-primary flex items-center gap-2">
+                  <IndianRupee size={16} className="text-primary" /> Pricing
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Select
+                    label="Rate Type"
+                    options={RATE_TYPES.map(r => ({ value: r.value, label: r.label }))}
+                    value={formData.rateType}
+                    onChange={(e) => handleChange("rateType", e.target.value)}
+                    required
+                  />
+                  <Input
+                    label={`Rate Amount (₹ / ${formData.rateType})`}
+                    type="number"
+                    placeholder={formData.rateType === "hourly" ? "e.g. 1500" : formData.rateType === "daily" ? "e.g. 8000" : "e.g. 180000"}
+                    value={formData.rateAmount}
+                    onChange={(e) => handleChange("rateAmount", e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Location Section */}
+              <div className="bg-bg-section/50 rounded-xl p-5 border border-border/50 space-y-4">
+                <h4 className="text-sm font-bold text-text-primary flex items-center gap-2">
+                  <Globe size={16} className="text-primary" /> Location
+                </h4>
+                <Input
+                  label="Base Location"
+                  placeholder="e.g. Mumbai, India"
+                  value={formData.location}
+                  onChange={(e) => handleChange("location", e.target.value)}
+                  required
+                />
+
+                <Select
+                  label="Location Preference"
+                  options={LOCATION_PREFERENCES.map(l => ({ value: l.value, label: l.label }))}
+                  value={formData.locationPreference}
+                  onChange={(e) => handleChange("locationPreference", e.target.value)}
+                  required
+                />
+
+                {formData.locationPreference === "onsite" && (
+                  <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <label className="block text-sm font-semibold text-text-primary">Open for Locations</label>
+                    <div className="flex gap-2">
+                      <Input
+                        className="flex-1"
+                        placeholder="e.g. Mumbai, Pune, Bangalore..."
+                        value={currentLocation}
+                        onChange={(e) => setCurrentLocation(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addLocation())}
+                      />
+                      <Button type="button" variant="secondary" onClick={addLocation}>Add</Button>
+                    </div>
+                    {formData.specificLocations.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {formData.specificLocations.map(loc => (
+                          <Badge key={loc} variant="default" className="text-xs py-1 px-3 flex items-center gap-1.5 font-medium">
+                            <MapPin size={10} /> {loc}
+                            <button type="button" onClick={() => removeLocation(loc)} className="hover:text-red-200 focus:outline-none">
+                              <X size={12} />
+                            </button>
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Availability Section */}
+              <div className="bg-bg-section/50 rounded-xl p-5 border border-border/50 space-y-4">
+                <h4 className="text-sm font-bold text-text-primary flex items-center gap-2">
+                  <Clock size={16} className="text-primary" /> Availability
+                </h4>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {AVAILABILITY_TYPES.map((type) => (
+                    <button
+                      key={type.value}
+                      type="button"
+                      onClick={() => handleChange("availabilityType", type.value)}
+                      className={`p-4 rounded-xl border-2 text-left transition-all duration-300 ${formData.availabilityType === type.value
+                        ? 'border-primary bg-primary/5 shadow-md shadow-primary/10'
+                        : 'border-border bg-white hover:border-primary/30'
+                        }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${formData.availabilityType === type.value
+                          ? 'bg-primary text-white'
+                          : 'bg-bg-section text-text-muted'
+                          }`}>
+                          {type.value === "immediate"
+                            ? <Check size={16} />
+                            : <Calendar size={16} />
+                          }
+                        </div>
+                        <div>
+                          <div className="text-sm font-bold text-text-primary">{type.value === "immediate" ? "Immediate" : "Scheduled"}</div>
+                          <div className="text-[10px] text-text-muted font-medium mt-0.5">
+                            {type.value === "immediate" ? "Available right now" : "Set a future date"}
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                {formData.availabilityType === "scheduled" && (
+                  <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+                    <Input
+                      label="Available From"
+                      type="date"
+                      min={new Date().toISOString().split('T')[0]} // Prevents past dates
+                      max="2999-12-31" // Restricts year
+                      value={formData.availableFrom}
+                      onChange={(e) => {
+                        let val = e.target.value;
+                        if (val) {
+                          const parts = val.split('-');
+                          if (parts[0] && parts[0].length > 4) {
+                            parts[0] = parts[0].substring(0, 4);
+                            val = parts.join('-');
+                          }
+                        }
+                        handleChange("availableFrom", val);
+                      }}
+                      required
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* STEP 4: Profile Summary */}
+          {currentStep === 4 && (
+            <div className="space-y-6 animate-in slide-in-from-right-4 duration-500">
+              <h3 className="text-lg font-bold text-text-primary flex items-center gap-2 mb-2">
+                <Briefcase size={20} className="text-primary" />
+                Profile Summary
+              </h3>
+
+              {/* Summary Card */}
+              <div className="bg-bg-section/50 rounded-xl p-5 border border-border space-y-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h4 className="text-lg font-bold text-text-primary">{formData.name}</h4>
+                    <p className="text-xs font-bold text-primary uppercase tracking-wider mt-0.5">{formData.trade}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-lg font-black text-text-primary">₹{parseInt(formData.rateAmount).toLocaleString('en-IN')}</p>
+                    <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest">{getRateLabel()}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="flex items-center gap-2 text-text-secondary">
+                    <GraduationCap size={14} className="text-primary/60" />
+                    <span><strong>{formData.experienceYears}</strong> yrs total{formData.relevantExperience && `, ${formData.relevantExperience} yrs relevant`}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-text-secondary">
+                    <MapPin size={14} className="text-primary/60" />
+                    <span>{formData.location}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-text-secondary">
+                    <Globe size={14} className="text-primary/60" />
+                    <span className="capitalize">{formData.locationPreference === "open" ? "Open for anything" : formData.locationPreference}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-text-secondary">
+                    <Clock size={14} className="text-primary/60" />
+                    <span>{formData.availabilityType === "immediate" ? "Available Immediately" : `From ${formData.availableFrom}`}</span>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-border/50">
+                  <p className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2">Primary Skill</p>
+                  <Badge variant="default" className="text-xs py-1 px-3 font-bold">{formData.primarySkill}</Badge>
+                </div>
+
+                {formData.secondarySkills.length > 0 && (
+                  <div>
+                    <p className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2">Secondary Skills</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {formData.secondarySkills.map(s => (
+                        <span key={s} className="px-2.5 py-1 bg-white border border-border shadow-sm rounded-md text-[10px] font-semibold text-text-primary">{s}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-4">
+                <FileUpload
+                  label="Resume"
+                  required
+                  onUpload={(url) => handleChange("resumeUrl", url)}
+                />
+
+                <div>
+                  <Textarea
+                    label="Short Professional Bio"
+                    placeholder="Briefly describe their specialties, work ethic, and ideal projects..."
+                    rows={5}
+                    value={formData.bio}
+                    onChange={(e) => handleChange("bio", e.target.value)}
+                    required
+                  />
+                  <p className="text-xs font-medium text-text-muted mt-1">This bio will be shown to clients viewing their profile in the marketplace.</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Navigation Footer */}
+      <div className="bg-bg-section/70 rounded-b-2xl border-x border-b border-border p-6 flex items-center justify-between">
+        {currentStep > 1 ? (
+          <Button type="button" variant="ghost" onClick={handleBack} className="gap-2 text-text-secondary hover:text-text-primary">
+            <ArrowLeft size={16} /> Previous
+          </Button>
+        ) : (
+          <div /> // Spacer
+        )}
+
+        {currentStep < STEPS.length ? (
+          <Button type="button" onClick={handleNext} className="gap-2 px-8">
+            Continue <ArrowRight size={16} />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            onClick={handleSubmit}
+            disabled={updateContractor.isPending}
+            className="gap-2 px-8 shadow-sm hover:shadow-md transition-shadow"
+          >
+            {updateContractor.isPending ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle size={16} />}
+            {updateContractor.isPending ? "Saving..." : "Save Changes"}
+          </Button>
+        )}
+      </div>
+
+    </div>
+  );
+}

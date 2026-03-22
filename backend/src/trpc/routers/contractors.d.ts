@@ -1,0 +1,295 @@
+export declare const contractorsRouter: import("@trpc/server").TRPCBuiltRouter<{
+    ctx: {
+        req: import("fastify").FastifyRequest<import("fastify").RouteGenericInterface, import("fastify").RawServerDefault, import("node:http").IncomingMessage, import("fastify").FastifySchema, import("fastify").FastifyTypeProviderDefault, unknown, import("fastify").FastifyBaseLogger, import("fastify/types/type-provider").ResolveFastifyRequestType<import("fastify").FastifyTypeProviderDefault, import("fastify").FastifySchema, import("fastify").RouteGenericInterface>>;
+        res: import("fastify").FastifyReply<import("fastify").RouteGenericInterface, import("fastify").RawServerDefault, import("node:http").IncomingMessage, import("node:http").ServerResponse<import("node:http").IncomingMessage>, unknown, import("fastify").FastifySchema, import("fastify").FastifyTypeProviderDefault, unknown>;
+    };
+    meta: object;
+    errorShape: import("@trpc/server").TRPCDefaultErrorShape;
+    transformer: false;
+}, import("@trpc/server").TRPCDecorateCreateRouterOptions<{
+    getAll: import("@trpc/server").TRPCQueryProcedure<{
+        input: {
+            skill?: string | undefined;
+            locationPreference?: string | undefined;
+            minExperience?: number | undefined;
+            maxExperience?: number | undefined;
+            minRate?: number | undefined;
+            maxRate?: number | undefined;
+            rateType?: string | undefined;
+            availableOnly?: boolean | undefined;
+            vendorLocation?: string | undefined;
+        } | undefined;
+        output: {
+            id: number;
+            vendorId: number;
+            name: string;
+            trade: string;
+            primarySkill: string | null;
+            secondarySkills: string[] | null;
+            experienceYears: number;
+            relevantExperience: number | null;
+            location: string;
+            locationPreference: string | null;
+            specificLocations: string[] | null;
+            rateType: string | null;
+            rateAmount: number | null;
+            availabilityType: string | null;
+            availableFrom: Date | null;
+            bio: string | null;
+            resumeUrl: string | null;
+            createdAt: Date;
+            skills: string[] | null;
+            dayRate: number | null;
+            isAvailable: boolean | null;
+            vendorCompany: string | null;
+            vendorLocation: string | null;
+            vendorCurrency: string | null;
+        }[];
+        meta: object;
+    }>;
+    getMine: import("@trpc/server").TRPCQueryProcedure<{
+        input: void;
+        output: {
+            id: number;
+            vendorId: number;
+            name: string;
+            trade: string;
+            primarySkill: string | null;
+            secondarySkills: string[] | null;
+            experienceYears: number;
+            relevantExperience: number | null;
+            location: string;
+            locationPreference: string | null;
+            specificLocations: string[] | null;
+            rateType: string | null;
+            rateAmount: number | null;
+            availabilityType: string | null;
+            availableFrom: Date | null;
+            resumeUrl: string | null;
+            bio: string | null;
+            createdAt: Date;
+            skills: string[] | null;
+            dayRate: number | null;
+            isAvailable: boolean | null;
+        }[];
+        meta: object;
+    }>;
+    getById: import("@trpc/server").TRPCQueryProcedure<{
+        input: {
+            id: number;
+        };
+        output: {
+            id: number;
+            vendorId: number;
+            name: string;
+            trade: string;
+            primarySkill: string | null;
+            secondarySkills: string[] | null;
+            experienceYears: number;
+            relevantExperience: number | null;
+            location: string;
+            locationPreference: string | null;
+            specificLocations: string[] | null;
+            rateType: string | null;
+            rateAmount: number | null;
+            availabilityType: string | null;
+            availableFrom: Date | null;
+            bio: string | null;
+            resumeUrl: string | null;
+            createdAt: Date;
+            skills: string[] | null;
+            dayRate: number | null;
+            isAvailable: boolean | null;
+            vendorCompany: string | null;
+            vendorLocation: string | null;
+            vendorCurrency: string | null;
+        } | null;
+        meta: object;
+    }>;
+    create: import("@trpc/server").TRPCMutationProcedure<{
+        input: {
+            name: string;
+            trade: string;
+            primarySkill: string;
+            experienceYears: number;
+            location: string;
+            rateAmount: number;
+            secondarySkills?: string[] | undefined;
+            relevantExperience?: number | undefined;
+            locationPreference?: "open" | "offshore" | "onsite" | undefined;
+            specificLocations?: string[] | undefined;
+            rateType?: "hourly" | "daily" | "monthly" | undefined;
+            availabilityType?: "immediate" | "scheduled" | undefined;
+            availableFrom?: string | undefined;
+            bio?: string | undefined;
+            resumeUrl?: string | undefined;
+        };
+        output: {
+            id: number;
+            name: string;
+            location: string;
+            createdAt: Date;
+            vendorId: number;
+            trade: string;
+            primarySkill: string | null;
+            secondarySkills: string[] | null;
+            experienceYears: number;
+            relevantExperience: number | null;
+            locationPreference: string | null;
+            specificLocations: string[] | null;
+            rateType: string | null;
+            rateAmount: number | null;
+            availabilityType: string | null;
+            availableFrom: Date | null;
+            resumeUrl: string | null;
+            bio: string | null;
+            skills: string[] | null;
+            dayRate: number | null;
+            isAvailable: boolean | null;
+        } | undefined;
+        meta: object;
+    }>;
+    bulkCreate: import("@trpc/server").TRPCMutationProcedure<{
+        input: {
+            contractors: {
+                name: string;
+                trade: string;
+                primarySkill: string;
+                experienceYears: number;
+                location: string;
+                rateAmount: number;
+                secondarySkills?: string[] | undefined;
+                relevantExperience?: number | undefined;
+                locationPreference?: "open" | "offshore" | "onsite" | undefined;
+                specificLocations?: string[] | undefined;
+                rateType?: "hourly" | "daily" | "monthly" | undefined;
+                availabilityType?: "immediate" | "scheduled" | undefined;
+                availableFrom?: string | undefined;
+                bio?: string | undefined;
+            }[];
+        };
+        output: {
+            count: number;
+            contractors: {
+                id: number;
+                name: string;
+                location: string;
+                createdAt: Date;
+                vendorId: number;
+                trade: string;
+                primarySkill: string | null;
+                secondarySkills: string[] | null;
+                experienceYears: number;
+                relevantExperience: number | null;
+                locationPreference: string | null;
+                specificLocations: string[] | null;
+                rateType: string | null;
+                rateAmount: number | null;
+                availabilityType: string | null;
+                availableFrom: Date | null;
+                resumeUrl: string | null;
+                bio: string | null;
+                skills: string[] | null;
+                dayRate: number | null;
+                isAvailable: boolean | null;
+            }[];
+        };
+        meta: object;
+    }>;
+    exportMine: import("@trpc/server").TRPCQueryProcedure<{
+        input: void;
+        output: {
+            name: string;
+            trade: string;
+            primarySkill: string;
+            secondarySkills: string;
+            totalExperience: number;
+            relevantExperience: number;
+            location: string;
+            locationPreference: string;
+            specificLocations: string;
+            rateType: string;
+            rateAmount: number;
+            availabilityType: string;
+            availableFrom: string | undefined;
+            bio: string;
+        }[];
+        meta: object;
+    }>;
+    updateAvailability: import("@trpc/server").TRPCMutationProcedure<{
+        input: {
+            contractorId: number;
+            availabilityType: "immediate" | "scheduled";
+            availableFrom?: string | undefined;
+        };
+        output: {
+            id: number;
+            vendorId: number;
+            name: string;
+            trade: string;
+            primarySkill: string | null;
+            secondarySkills: string[] | null;
+            experienceYears: number;
+            relevantExperience: number | null;
+            location: string;
+            locationPreference: string | null;
+            specificLocations: string[] | null;
+            rateType: string | null;
+            rateAmount: number | null;
+            availabilityType: string | null;
+            availableFrom: Date | null;
+            resumeUrl: string | null;
+            bio: string | null;
+            createdAt: Date;
+            skills: string[] | null;
+            dayRate: number | null;
+            isAvailable: boolean | null;
+        } | undefined;
+        meta: object;
+    }>;
+    update: import("@trpc/server").TRPCMutationProcedure<{
+        input: {
+            contractorId: number;
+            name?: string | undefined;
+            trade?: string | undefined;
+            primarySkill?: string | undefined;
+            secondarySkills?: string[] | undefined;
+            experienceYears?: number | undefined;
+            relevantExperience?: number | undefined;
+            location?: string | undefined;
+            locationPreference?: "open" | "offshore" | "onsite" | undefined;
+            specificLocations?: string[] | undefined;
+            rateType?: "hourly" | "daily" | "monthly" | undefined;
+            rateAmount?: number | undefined;
+            availabilityType?: "immediate" | "scheduled" | undefined;
+            availableFrom?: string | undefined;
+            bio?: string | undefined;
+            resumeUrl?: string | undefined;
+        };
+        output: {
+            id: number;
+            vendorId: number;
+            name: string;
+            trade: string;
+            primarySkill: string | null;
+            secondarySkills: string[] | null;
+            experienceYears: number;
+            relevantExperience: number | null;
+            location: string;
+            locationPreference: string | null;
+            specificLocations: string[] | null;
+            rateType: string | null;
+            rateAmount: number | null;
+            availabilityType: string | null;
+            availableFrom: Date | null;
+            resumeUrl: string | null;
+            bio: string | null;
+            createdAt: Date;
+            skills: string[] | null;
+            dayRate: number | null;
+            isAvailable: boolean | null;
+        } | undefined;
+        meta: object;
+    }>;
+}>>;
+//# sourceMappingURL=contractors.d.ts.map

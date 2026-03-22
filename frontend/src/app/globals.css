@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Primary Colors */
+  --color-primary: #111111;
+  --color-primary-hover: #2A2A2A;
+  --color-brand: #F2E7A1;
+
+  /* Secondary Colors */
+  --color-secondary: #DCE7F2;
+  --color-success-bg: #DCE8DD;
+  --color-callout: #F6C7A1;
+
+  /* Accent Colors */
+  --color-warning: #F6E7B8;
+  --color-error: #F5C6C6;
+  --color-info: #DCE7F2;
+
+  /* Background Colors */
+  --color-bg-main: #F5F5F5;
+  --color-bg-section: #F4EFE6;
+  --color-bg-card: #FFFFFF;
+
+  /* Text Colors */
+  --color-text-primary: #111111;
+  --color-text-secondary: #6E6E6E;
+  --color-text-muted: #BDBDBD;
+  --color-text-white: #FFFFFF;
+  --color-text-body: #2F2F2F;
+
+  /* Border */
+  --color-border: #E7E7E7;
+
+  /* Font */
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--color-bg-main);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Heading styles handled by Tailwind utility classes per component */
+
+/* Scroll behavior */
+html {
+  scroll-behavior: smooth;
+}
+
+@keyframes ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: ticker 35s linear infinite;
+}
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+/* Micro-interactions & animations (Pass 3) */
+
+/* Smooth page-wide transitions */
+a, button, .card-hover-element {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Link hover underline animation */
+.animated-link {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 2px;
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  transition: background-size 300ms ease;
+}
+.animated-link:hover {
+  background-size: 100% 2px;
+}
+
+/* Card entrance animation */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.5s ease-out forwards; }
+
+/* Shimmer for skeleton loaders */
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to   { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}

@@ -1,0 +1,1 @@
+const fs = require("fs"); const path = "C:/Users/yugan/Documents/Crewly WebApp/Application/frontend/src/app/(public)/browse/page.tsx"; let content = fs.readFileSync(path, "utf8"); content = content.replace(/\\n/g, "\n"); fs.writeFileSync(path, content);
