@@ -153,12 +153,10 @@ export const bookingsRouter = router({
         throw new TRPCError({ code: 'CONFLICT', message: 'This contractor is currently unavailable' });
       }
 
-      // Allow booking own contractor for testing purposes
-      /*
-      if (contractor.vendorId === ctx.user.userId) {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'You cannot book your own contractor' });
-      }
-      */
+// Prevent users from booking their own contractor
+        if (contractor.vendorId === ctx.user.userId) {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'You cannot book your own contractor' });
+        }
 
       const [newBooking] = await db.insert(bookings).values({
         clientId: ctx.user.userId,

@@ -53,12 +53,11 @@ export default function BookingPage() {
       setSubmitted(true);
     },
     onError: (err) => {
-      setError(err.message || "Failed to submit booking request");
-    },
-  });
-
-  const handleChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+        if (err.data?.code === 'FORBIDDEN' && err.message?.includes('own contractor')) {
+          setError("You cannot book your own contractor. You're already managing this resource's availability.");
+        } else {
+          setError(err.message || "Failed to submit booking request");
+        }
   };
 
   const handleSubmit = (e: React.FormEvent) => {

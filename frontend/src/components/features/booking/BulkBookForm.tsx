@@ -95,8 +95,12 @@ export function BulkBookForm() {
       setTimeout(() => {
         router.push("/dashboard/requests");
       }, 2500);
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Failed to send booking requests");
+    } catch (error: any) {
+      if (error?.message?.includes('own contractor')) {
+        setErrorMessage("You cannot book your own contractor. Please unselect any contractors you already manage.");
+      } else {
+        setErrorMessage(error instanceof Error ? error.message : "Failed to send booking requests");
+      }
     } finally {
       setIsSubmitting(false);
     }
