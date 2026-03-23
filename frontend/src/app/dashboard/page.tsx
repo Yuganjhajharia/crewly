@@ -505,8 +505,8 @@ function ClientDashboard({ bookings, user }: { bookings: any[], user?: any }) {
       },
       {
         label: "Project Completion",
-        value: completedBookings.length > 0 ? `${Math.round((completedBookings.length / (allConfirmed.length + completedBookings.length)) * 100)}%` : "0%",
-      trendUp: true,
+        value: completedBookings.length > 0 ? `${Math.round((completedBookings.length / (allConfirmed.length + completedBookings.length)) * 100)}%` : "0%",        icon: Target,
+        trend: "Historical success rate",      trendUp: true,
       color: "bg-purple-500/10 text-purple-600",
       borderColor: "border-purple-500/20",
     },
