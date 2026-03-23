@@ -14,9 +14,10 @@ export const transporter = nodemailer.createTransport({
 
 export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
   try {
-    // Disable email sending in local dev to prevent hangs/timeouts
-    if (process.env.NODE_ENV !== 'production' && !process.env.SMTP_USER) {
-      console.log('Skipping email send in dev without credentials: ', subject, to);
+    // If no real SMTP user is configured, DO NOT attempt to send email even in production, 
+    // to prevent the API request from hanging or failing entirely.
+    if (!process.env.SMTP_USER || process.env.SMTP_USER === 'ethereal.user@ethereal.email') {
+      console.log('Skipping email send without real credentials: ', subject, to);
       return true;
     }
 
