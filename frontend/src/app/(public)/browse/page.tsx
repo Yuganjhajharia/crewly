@@ -29,8 +29,7 @@ type SortOption = "relevance" | "rate-low" | "rate-high" | "newest";
 export default function BrowsePage() {
   const pathname = usePathname();
   const basePath = pathname.startsWith("/dashboard") ? "/dashboard" : "";
-  const { data: dbContractors, isLoading } = trpc.contractors.getAll.useQuery();
-
+  const { data: dbContractors, isLoading } = trpc.contractors.getAll.useQuery();  const { data: tradeOptions = [] } = trpc.contractors.getDistinctTrades.useQuery();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTrade, setSelectedTrade] = useState("");
   const [selectedAvailability, setSelectedAvailability] = useState("");
@@ -200,7 +199,7 @@ export default function BrowsePage() {
                   label="Trade"
                   value={selectedTrade}
                   onChange={(e) => setSelectedTrade(e.target.value)}
-                  options={TRADES.map((t) => ({ value: t, label: t }))}
+                  options={tradeOptions.map((t) => ({ value: t, label: t }))} 
                 />
               </div>
 

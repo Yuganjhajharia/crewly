@@ -93,14 +93,16 @@ export function BulkBookForm() {
 
       // Redirect after a short delay
       setTimeout(() => {
-        router.push("/dashboard/requests");
+        router.push("/dashboard/client/requests");
       }, 2500);
     } catch (error: any) {
-      if (error?.message?.includes('own contractor')) {
-        setErrorMessage("You cannot book your own contractor. Please unselect any contractors you already manage.");
-      } else {
-        setErrorMessage(error instanceof Error ? error.message : "Failed to send booking requests");
-      }
+        if (error?.data?.code === 'CONFLICT' || error?.message?.includes('unavailable') || error?.data?.httpStatus === 409) {
+          setErrorMessage("This contractor is currently unavailable");
+        } else if (error?.message?.includes('own contractor')) {
+          setErrorMessage("You cannot book your own contractor. Please unselect any contractors you already manage.");
+        } else {
+          setErrorMessage(error instanceof Error ? error.message : "Failed to send booking requests");
+        }
     } finally {
       setIsSubmitting(false);
     }
@@ -160,7 +162,7 @@ export function BulkBookForm() {
           <Loader2 className="w-5 h-5 animate-spin text-text-muted" />
           <p className="text-sm text-text-secondary">Redirecting to your dashboard...</p>
         </div>
-        <Button type="button" variant="secondary" className="w-full" onClick={() => router.push("/dashboard/requests")}>
+        <Button type="button" variant="secondary" className="w-full" onClick={() => router.push("/dashboard/client/requests")}>
           Go to Dashboard Now
         </Button>
       </Card>
@@ -280,3 +282,4 @@ export function BulkBookForm() {
     </div>
   );
 }
+

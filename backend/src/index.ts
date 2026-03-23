@@ -24,7 +24,6 @@ setInterval(async () => {
 (async () => {
   try {
     await db.execute(sql`SELECT 1`);
-    console.log('[db-keepalive] initial connection warm-up OK');
 
     // Ensure missing columns/tables exist (safe to run repeatedly)
     await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT`);
@@ -42,7 +41,6 @@ setInterval(async () => {
         created_at TIMESTAMP DEFAULT NOW() NOT NULL
       )
     `);
-    console.log('[db-schema] schema sync OK');
   } catch (err) {
     console.warn('[db-startup] initial setup failed:', err);
   }

@@ -470,7 +470,33 @@ function ClientDashboard({ bookings, user }: { bookings: any[], user?: any }) {
   });
 
   const completedBookings = clientBookings.filter((b) => b.status === "completed");
-    const pendingBookings = clientBookings.filter((b) => b.status === "pending");
+  const pendingBookings = clientBookings.filter((b) => b.status === "pending");
+
+  const handleExportCSV = () => {
+    if (!clientBookings.length) return;
+
+    const headers = ["Booking Request ID", "Project Name", "Contractor Name", "Start Date", "End Date", "Status", "Negotiated Rate"];
+    const rows = clientBookings.map(b => [
+      `"${b.id}"`,
+      `"${b.jobTitle || ''}"`,
+      `"${b.contractorName || ''}"`,
+      `"${b.startDate ? new Date(b.startDate).toISOString().split('T')[0] : ''}"`,
+      `"${b.endDate ? new Date(b.endDate).toISOString().split('T')[0] : ''}"`,
+      `"${b.status}"`,
+      b.negotiatedRate || 0
+    ].join(','));
+
+    const csvContent = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `client_export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   // Mock estimated spend based on active bookings (using $450/day x 20 days as an arbitrary premium mockup value)
   const estimatedSpend = activeBookings.length * 450 * 20;
@@ -526,6 +552,16 @@ function ClientDashboard({ bookings, user }: { bookings: any[], user?: any }) {
           <p className="text-text-secondary mt-1 text-lg">
             Manage your hiring requests and track active workforce projects.
           </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Button
+            variant="secondary"
+            className="gap-2 shadow-sm font-semibold h-11 hidden sm:flex"
+            onClick={handleExportCSV}
+          >
+            <Download size={18} /> Export CSV
+          </Button>
         </div>
       </div>
 

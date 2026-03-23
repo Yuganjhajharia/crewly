@@ -396,4 +396,13 @@ export const contractorsRouter = router({
 
       return updated;
     }),
+
+  getDistinctTrades: publicProcedure
+    .query(async () => {
+      const records = await db
+        .selectDistinct({ trade: contractors.trade })
+        .from(contractors)
+        .where(eq(contractors.isAvailable, true));
+      return records.map(r => r.trade).filter(Boolean);
+    }),
 });

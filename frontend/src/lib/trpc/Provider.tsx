@@ -12,8 +12,13 @@ export function TRPCProvider({ children }: { children: React.ReactNode }) {
       links: [
         httpBatchLink({
           url: (() => {
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/trpc';
-            return baseUrl.endsWith('/trpc') ? baseUrl : `${baseUrl.replace(/\/$/, '')}/trpc`;
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+            const trpcUrl = apiUrl
+              ? apiUrl.endsWith('/trpc')
+                ? apiUrl
+                : `${apiUrl.replace(/\/$/, '')}/trpc`
+              : 'http://localhost:4000/trpc'; // fallback for local dev only
+            return trpcUrl;
           })(),
           headers() {
 

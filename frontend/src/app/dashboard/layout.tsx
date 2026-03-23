@@ -133,7 +133,7 @@ export default function DashboardLayout({
         </div>
 
         {/* Role Toggle */}
-        <div className={cn("py-4 border-b border-border transition-all", isCollapsed ? "px-2" : "px-4")}>
+        <div className={cn("hidden lg:block py-4 border-b border-border transition-all", isCollapsed ? "px-2" : "px-4")}>
           {showRoleToggle ? (
             <div className={cn("bg-bg-main rounded-xl p-1", isCollapsed ? "flex flex-col gap-1 items-center" : "flex items-center gap-2")}>
               <button
@@ -316,7 +316,38 @@ export default function DashboardLayout({
             )}
           </div>
         </header>
-          <NotificationTicker />
+        <NotificationTicker />
+
+        {/* Mobile Role Switcher - Sticky Top */}
+        {showRoleToggle && (
+          <div className="lg:hidden shrink-0 bg-white border-b border-border p-3 sticky top-0 z-[50] shadow-sm">
+            <div className="bg-bg-main rounded-xl p-1 flex items-center gap-2">
+              <button
+                onClick={() => handleRoleSwitch("vendor")}
+                className={cn(
+                  "transition-all font-medium rounded-lg flex-1 py-1.5 text-[13px] sm:text-sm",
+                  activeRole === "vendor"
+                    ? "bg-white text-text-primary shadow-sm"
+                    : "text-text-secondary hover:text-text-primary"
+                )}
+              >
+                Vendor
+              </button>
+              <button
+                onClick={() => handleRoleSwitch("client")}
+                className={cn(
+                  "transition-all font-medium rounded-lg flex-1 py-1.5 text-[13px] sm:text-sm",
+                  activeRole === "client"
+                    ? "bg-white text-text-primary shadow-sm"
+                    : "text-text-secondary hover:text-text-primary"
+                )}
+              >
+                Client
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Page Content */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 custom-scrollbar w-full relative">
           {children}

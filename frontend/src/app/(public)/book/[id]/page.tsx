@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -23,6 +23,7 @@ import {
 import { ResumeViewer } from "@/components/modals/ResumeViewer";
 
 export default function BookingPage() {
+  const router = useRouter();
   const params = useParams();
   const pathname = usePathname();
   const basePath = pathname.startsWith("/dashboard") ? "/dashboard" : "";
@@ -46,19 +47,26 @@ export default function BookingPage() {
     negotiatedRate: "",
     negotiationNote: "",
   });
+
+  const handleChange = (field: string, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
   const [proposeRate, setProposeRate] = useState(false);
 
   const requestBooking = trpc.bookings.requestBooking.useMutation({
     onSuccess: () => {
-      setSubmitted(true);
+      router.push('/dashboard/client/requests');
     },
     onError: (err) => {
-        if (err.data?.code === 'FORBIDDEN' && err.message?.includes('own contractor')) {
-          setError("You cannot book your own contractor. You're already managing this resource's availability.");
-        } else {
-          setError(err.message || "Failed to submit booking request");
-        }
-  };
+      if (err.data?.code === 'FORBIDDEN' && err.message?.includes('own contractor')) {
+        setError("You cannot book your own contractor. You're already managing this resource's availability.");
+      } else if (err.data?.code === 'CONFLICT') {
+        setError("This contractor is currently unavailable");
+      } else {
+        setError(err.message || "Failed to submit booking request");
+      }
+    },
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

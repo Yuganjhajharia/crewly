@@ -1,11 +1,29 @@
-﻿node_modules/
+﻿# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+.next/
+
+# Environment files
 .env
 .env.local
-.next/
-dist/
-coverage/
-.turbo/
+*.env
+
+# Logs and temp files
 *.log
 *.txt
-!README.md
-!CHANGELOG.md
+build-output*.txt
+build_err.txt
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+.turbo/
+frontend/tsconfig.tsbuildinfo
+frontend/next-env.d.ts
