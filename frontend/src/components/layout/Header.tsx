@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ArrowRight, User } from "lucide-react";
+import { Menu, X, ArrowRight } from "lucide-react";
 import { useAuth } from "@/store/AuthContext";
 import { Button } from "@/components/ui/button";
 import { NotificationTicker } from "@/components/ui/notification-ticker";
@@ -14,19 +15,35 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const { user } = useAuth();
+  const isHomePage = pathname === "/";
+
+  // Scroll logic for landing page intro sync
+  const { scrollY } = useScroll();
+  
+  // Navbar starts hidden and reveals as we scroll through the intro section
+  // 0 to 800px is a good threshold for the dark->light transition to be substantial
+  // We'll start revealing at 400px and be fully visible by 1000px
+  const opacity = useTransform(scrollY, [400, 1000], [0, 1]);
+  const y = useTransform(scrollY, [400, 1000], [-20, 0]);
 
   return (
-    <header className="sticky top-0 z-50 flex flex-col w-full shadow-sm">
+    <motion.header 
+      style={isHomePage ? { opacity, y } : {}}
+      className={cn(
+        "z-50 flex flex-col w-full shadow-sm",
+        isHomePage ? "fixed top-0" : "sticky top-0"
+      )}
+    >
       <NotificationTicker />
       <div className="bg-white/90 backdrop-blur-md border-b border-border w-full">
       <div className="max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8">
         <div className="flex items-center justify-between h-[72px]">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">C</span>
+          <Link href="/" className="flex items-center gap-2.5 group transition-transform hover:scale-[1.02]">
+            <div className="w-9 h-9 bg-primary rounded-xl flex items-center justify-center shadow-md group-hover:bg-primary-hover transition-colors">
+              <span className="text-white font-bold text-lg">C</span>
             </div>
-            <span className="text-xl font-semibold text-text-primary">Crewly</span>
+            <span className="text-xl font-extrabold text-text-primary tracking-tight">Crewly</span>
           </Link>
 
           {/* Desktop Nav */}
@@ -41,7 +58,7 @@ export function Header() {
                   "px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200",
                   pathname === targetHref
                     ? "text-primary bg-bg-main"
-                    : "text-text-secondary hover:text-text-primary hover:bg-bg-main"
+                    : "text-text-primary hover:text-amber-600 hover:bg-bg-main"
                 )}
               >
                 {link.label}
@@ -120,6 +137,6 @@ export function Header() {
           </div>
         </div>
       )}
-    </header>
+    </motion.header>
   );
 }

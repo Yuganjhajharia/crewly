@@ -107,3 +107,30 @@ a, button, .card-hover-element {
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
+
+@keyframes text-gradient {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-text-gradient {
+  animation: text-gradient 3s linear infinite;
+}
+
+.mask-reveal {
+  clip-path: inset(0 0 0 0); /* Default state for browsers without support */
+}
+
+@supports (animation-timeline: view()) {
+  .mask-reveal {
+    clip-path: inset(0 0 100% 0);
+    animation: mask-reveal-scroll linear forwards;
+    animation-timeline: view();
+    animation-range: entry 10% cover 40%;
+  }
+}
+
+@keyframes mask-reveal-scroll {
+  to { clip-path: inset(0 0 0 0); }
+}

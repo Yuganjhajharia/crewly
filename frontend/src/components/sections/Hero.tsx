@@ -1,10 +1,11 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Search, Users, Zap, Briefcase } from "lucide-react";
+import { ArrowRight, Search, Users, Zap } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
+import Magnetic from "@/components/ui/Magnetic";
 
 export function HeroSection() {
   const [activeTab, setActiveTab] = useState<'hire' | 'bench'>('hire');
@@ -25,6 +26,31 @@ export function HeroSection() {
         <div className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-brand/10 blur-[100px] animate-[pulse_6s_ease-in-out_infinite]" />
         <div className="absolute top-[20%] -right-[10%] w-[60%] h-[60%] rounded-full bg-secondary/10 blur-[100px] animate-[pulse_8s_ease-in-out_infinite_reverse]" />                                                                                   
         <div className="absolute -bottom-[20%] left-[20%] w-[40%] h-[40%] rounded-full bg-brand/5 blur-[100px] animate-[pulse_7s_ease-in-out_infinite]" />            
+        
+        {/* Floating 3D/Glass Elements - Hidden on mobile to save performance */}
+        <motion.div 
+          animate={{ y: [0, -30, 0], rotate: [0, 10, 0] }}
+          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+          className="hidden md:flex absolute top-[15%] left-[10%] w-24 h-24 bg-white/20 backdrop-blur-md rounded-2xl border border-white/30 shadow-xl items-center justify-center -rotate-12 will-change-transform"
+        >
+          <Search size={32} className="text-amber-600/80" />
+        </motion.div>
+        
+        <motion.div 
+          animate={{ y: [0, 20, 0], rotate: [0, -15, 0] }}
+          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+          className="hidden md:flex absolute top-[30%] right-[15%] w-32 h-32 bg-white/10 backdrop-blur-md rounded-full border border-white/20 shadow-2xl items-center justify-center rotate-12 will-change-transform"
+        >
+          <Users size={40} className="text-amber-600/70" />
+        </motion.div>
+
+        <motion.div 
+          animate={{ y: [0, -40, 0], rotate: [0, 25, 0] }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
+          className="hidden md:flex absolute bottom-[20%] left-[15%] w-20 h-20 bg-amber-500/10 backdrop-blur-lg rounded-xl border border-amber-500/30 shadow-lg items-center justify-center rotate-[30deg] will-change-transform"
+        >
+          <Zap size={28} className="text-amber-600/80" />
+        </motion.div>
       </div>
 
       <div className="relative max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8 py-24 md:py-32 lg:py-40">
@@ -47,7 +73,7 @@ export function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }} 
             className="text-5xl md:text-6xl lg:text-7xl font-bold text-text-primary leading-[1.05] tracking-tight mb-8"                                                   >
-            Find Your Crew, <span className="text-amber-500 underline decoration-amber-200/50 underline-offset-8 decoration-4">Instantly</span>
+            Find Your Crew, <span className="bg-gradient-to-r from-amber-500 via-amber-200 to-amber-500 bg-[length:200%_auto] animate-text-gradient bg-clip-text text-transparent underline decoration-amber-200/50 underline-offset-8 decoration-4">Instantly</span>
           </motion.h1>
 
           {/* Subheading */}
@@ -55,7 +81,7 @@ export function HeroSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }} 
-            className="text-lg md:text-xl lg:text-2xl text-text-secondary leading-relaxed max-w-3xl mx-auto mb-12 font-medium"                                            >
+            className="text-lg md:text-xl lg:text-2xl text-text-primary/90 leading-relaxed max-w-3xl mx-auto mb-12 font-semibold"                                            >
             The real-time B2B Resource Marketplace. Connect with skilled        
             contractors, see live availability, book instantly — all with       
             transparent day-rate pricing.
@@ -67,19 +93,23 @@ export function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3, ease: [0.16, 1, 0.3, 1] }} 
             className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6"                                                                              >
-            <Link href="/browse">
-              <Button size="lg" className="h-14 px-8 gap-2 text-base font-semibold shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:shadow-[0_8px_30px_rgba(37,99,235,0.2)] transition-all duration-300">                                                              
-                <Search size={20} />
-                Browse Resources
-                <ArrowRight size={18} className="ml-1 opacity-70 group-hover:translate-x-1 transition-transform" />                                                           
-              </Button>
-            </Link>
-            <Link href="/signup">
-              <Button variant="secondary" size="lg" className="h-14 px-8 gap-2 text-base font-semibold bg-white/50 backdrop-blur-sm border-border hover:bg-bg-section transition-all duration-300">                                                             
-                <Users size={20} className="text-text-secondary" />
-                List Your Contractors
-              </Button>
-            </Link>
+            <Magnetic>
+              <Link href="/browse">
+                <Button size="lg" className="h-14 px-8 gap-2 text-base font-semibold shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:shadow-[0_8px_30px_rgba(37,99,235,0.2)] transition-all duration-300">                                                              
+                  <Search size={20} />
+                  Browse Resources
+                  <ArrowRight size={18} className="ml-1 opacity-70 group-hover:translate-x-1 transition-transform" />                                                           
+                </Button>
+              </Link>
+            </Magnetic>
+            <Magnetic>
+              <Link href="/signup">
+                <Button variant="secondary" size="lg" className="h-14 px-8 gap-2 text-base font-semibold bg-white/50 backdrop-blur-sm border-border hover:bg-bg-section transition-all duration-300">                                                             
+                  <Users size={20} className="text-text-secondary" />
+                  List Your Contractors
+                </Button>
+              </Link>
+            </Magnetic>
           </motion.div>
 
           {/* Trust Indicators */}

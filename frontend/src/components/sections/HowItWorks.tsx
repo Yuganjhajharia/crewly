@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Card } from "@/components/ui/card";
 import { UserPlus, Search, Send, CheckCircle } from "lucide-react";
@@ -44,7 +44,7 @@ export function HowItWorksSection() {
           <span className="inline-block px-4 py-1.5 rounded-full bg-brand/30 text-sm font-medium text-text-primary mb-4">
             How It Works
           </span>
-          <h2 className="text-3xl md:text-4xl font-semibold text-text-primary mb-4">
+          <h2 className="text-3xl md:text-4xl font-semibold text-text-primary mb-4 mask-reveal">
             From search to booking in minutes
           </h2>
           <p className="text-text-secondary text-lg">

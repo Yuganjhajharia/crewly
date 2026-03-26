@@ -1,4 +1,5 @@
-﻿import { HeroSection } from "@/components/sections/Hero";
+import { IntroAnimationSection } from "@/components/sections/IntroAnimationSection";
+import { HeroSection } from "@/components/sections/Hero";
 import { TrustedBySection } from "@/components/sections/TrustedBySection";
 import { RoleSplitSection } from "@/components/sections/RoleSplitSection";
 import { HowItWorksSection } from "@/components/sections/HowItWorks";
@@ -10,7 +11,8 @@ import { CTASection } from "@/components/sections/CtaSection";
 
 export default function HomePage() {
   return (
-    <>
+    <div className="relative">
+      <IntroAnimationSection />
       <HeroSection />
       <TrustedBySection />
       <RoleSplitSection />
@@ -20,6 +22,6 @@ export default function HomePage() {
       <IndustriesSection />
       <TestimonialsSection />
       <CTASection />
-    </>
+    </div>
   );
 }

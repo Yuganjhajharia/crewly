@@ -40,7 +40,7 @@ export function TestimonialsSection() {
           <span className="inline-block px-4 py-1.5 rounded-full bg-brand/30 text-sm font-medium text-text-primary mb-4">
             Testimonials
           </span>
-          <h2 className="text-3xl md:text-4xl font-semibold text-text-primary mb-4">
+          <h2 className="text-3xl md:text-4xl font-semibold text-text-primary mb-4 mask-reveal">
             Trusted by companies across India
           </h2>
           <p className="text-text-secondary text-lg">
