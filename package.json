@@ -9,5 +9,10 @@
   "devDependencies": {
     "turbo": "latest"
   },
-  "packageManager": "npm@10.8.2"
+  "packageManager": "npm@10.8.2",
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.38.0",
+    "tailwind-merge": "^3.5.0"
+  }
 }

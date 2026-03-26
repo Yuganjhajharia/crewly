@@ -1,3 +1,6 @@
+// DEV UTILITY — run with: npx tsx src/db/seed.ts
+// Populates DB with test data for local development only
+
 import { db } from './index';
 import { users, contractors } from './schema';
 import bcrypt from 'bcryptjs';

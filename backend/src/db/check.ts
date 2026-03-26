@@ -1,3 +1,6 @@
+// DEV UTILITY — run with: npx tsx src/db/check.ts
+// Do not import this file anywhere
+
 import { db } from './index';
 import { users, contractors, bookings } from './schema';
 import { sql } from 'drizzle-orm';
