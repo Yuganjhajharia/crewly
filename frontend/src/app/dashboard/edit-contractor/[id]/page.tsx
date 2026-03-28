@@ -185,7 +185,6 @@ export default function EditContractorPage() {
     setError("");
 
     if (!formData.bio.trim()) return setError("Please provide a short bio to complete the profile.");
-    if (!formData.resumeUrl) return setError("Please upload a resume to complete the profile.");
 
     updateContractor.mutate({
       contractorId,
@@ -643,7 +642,6 @@ export default function EditContractorPage() {
               <div className="space-y-4">
                 <FileUpload
                   label="Resume"
-                  required
                   onUpload={(url) => handleChange("resumeUrl", url)}
                 />
 

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -150,7 +150,6 @@ export default function AddContractorPage() {
     setError("");
 
     if (!formData.bio.trim()) return setError("Please provide a short bio to complete the profile.");
-    if (!formData.resumeUrl) return setError("Please upload a resume to complete the profile.");
 
     createContractor.mutate({
       name: formData.name,
@@ -629,7 +628,6 @@ export default function AddContractorPage() {
               <div className="space-y-4">
                 <FileUpload
                   label="Resume"
-                  required
                   onUpload={(url) => handleChange("resumeUrl", url)}
                 />
 
