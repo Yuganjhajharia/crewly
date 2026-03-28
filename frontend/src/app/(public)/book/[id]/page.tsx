@@ -55,7 +55,7 @@ export default function BookingPage() {
 
   const requestBooking = trpc.bookings.requestBooking.useMutation({
     onSuccess: () => {
-      router.push('/dashboard/client/requests');
+      router.push('/dashboard/my-requests');
     },
     onError: (err) => {
       if (err.data?.code === 'FORBIDDEN' && err.message?.includes('own contractor')) {
