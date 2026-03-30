@@ -11,10 +11,6 @@ export const ourFileRouter = {
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": { maxFileSize: "4MB", maxFileCount: 1 }
   })
     .onUploadComplete(async ({ metadata, file }) => {
-      // This code RUNS ON YOUR SERVER after upload
-      console.log("Upload complete for use");
-      console.log("file url", file.url);
-      
       // Whatever is returned here is sent to the clientside `onClientUploadComplete` callback
       return { uploadedUrl: file.url };
     }),

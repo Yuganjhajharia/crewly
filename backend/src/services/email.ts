@@ -17,7 +17,6 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
     // If no real SMTP user is configured, DO NOT attempt to send email even in production, 
     // to prevent the API request from hanging or failing entirely.
     if (!process.env.SMTP_USER || process.env.SMTP_USER === 'ethereal.user@ethereal.email') {
-      console.log('Skipping email send without real credentials: ', subject, to);
       return true;
     }
 
@@ -27,7 +26,6 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
       subject,
       html,
     });
-    console.log('Message sent: %s', info.messageId);
     return true;
   } catch (error) {
     console.error('Error sending email:', error);

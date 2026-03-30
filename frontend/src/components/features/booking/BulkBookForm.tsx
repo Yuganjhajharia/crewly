@@ -93,7 +93,6 @@ export function BulkBookForm() {
 
       // Redirect after a short delay
       setTimeout(() => {
-        console.log("Bulk booking successful! Delay over, redirecting to /dashboard/my-requests");
         router.push("/dashboard/my-requests");
       }, 2500);
     } catch (error: any) {
@@ -164,7 +163,6 @@ export function BulkBookForm() {
           <p className="text-sm text-text-secondary">Redirecting to your dashboard...</p>
         </div>
         <Button type="button" variant="secondary" className="w-full" onClick={() => {
-          console.log("Manual redirect clicked! Target: /dashboard/my-requests");
           router.push("/dashboard/my-requests");
         }}>
           Go to Dashboard Now

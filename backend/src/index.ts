@@ -14,7 +14,6 @@ const DB_KEEPALIVE_MS = 4 * 60 * 1000;
 setInterval(async () => {
   try {
     await db.execute(sql`SELECT 1`);
-    console.log('[db-keepalive] ping OK');
   } catch (err) {
     console.warn('[db-keepalive] ping failed:', err);
   }
