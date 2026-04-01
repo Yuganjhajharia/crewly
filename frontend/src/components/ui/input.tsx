@@ -40,7 +40,7 @@ export function Input({ label, error, className, id, ...props }: InputProps) {
 interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> {
   label?: string;
   error?: string;
-  options: { value: string; label: string }[];
+  options: readonly { value: string; label: string }[];
   onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
 }
 
@@ -177,7 +177,7 @@ export function Textarea({ label, error, className, id, ...props }: TextareaProp
   );
 }
 
-interface AutocompleteProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
+interface AutocompleteProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'onSelect'> {
   label?: string;
   error?: string;
   options: readonly string[];
