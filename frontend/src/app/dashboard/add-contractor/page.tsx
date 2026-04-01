@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input, Select, Textarea } from "@/components/ui/input";
+import { Input, Select, Textarea, Autocomplete } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { TRADES, RATE_TYPES, LOCATION_PREFERENCES, AVAILABILITY_TYPES } from "@/constants";
+import { TRADES, RATE_TYPES, LOCATION_PREFERENCES, AVAILABILITY_TYPES, SKILLS, LOCATIONS } from "@/constants";
 import {
   UserPlus, CheckCircle, ArrowLeft, Loader2,
   ArrowRight, Briefcase, GraduationCap, MapPin,
   IndianRupee, User, Check, X, Clock, Globe,
-  Calendar, FileText, Upload
+  Calendar, FileText, Upload, Calculator
 } from "lucide-react";
 import Link from "next/link";
 import { FileUpload } from "@/components/ui/file-upload";
@@ -149,7 +149,14 @@ export default function AddContractorPage() {
     if (e) e.preventDefault();
     setError("");
 
-    if (!formData.bio.trim()) return setError("Please provide a short bio to complete the profile.");
+    if (!formData.resumeUrl) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return setError("Please upload a resume to continue.");
+    }
+    if (!formData.bio.trim()) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return setError("Please provide a short bio to complete the profile.");
+    }
 
     createContractor.mutate({
       name: formData.name,
@@ -166,7 +173,7 @@ export default function AddContractorPage() {
       availabilityType: formData.availabilityType,
       availableFrom: formData.availabilityType === "scheduled" ? formData.availableFrom : undefined,
       bio: formData.bio,
-      resumeUrl: formData.resumeUrl || undefined,
+      resumeUrl: formData.resumeUrl,
     });
   };
 
@@ -241,7 +248,7 @@ export default function AddContractorPage() {
         <ArrowLeft size={16} /> Back to Bench
       </Link>
 
-      <div className="bg-white rounded-t-2xl shadow-sm border border-border p-6 sm:p-8 relative overflow-hidden">
+      <div className="bg-white rounded-t-2xl shadow-sm border border-border p-6 sm:p-8 relative">
         {/* Progress Bar Background */}
         <div className="absolute top-0 left-0 w-full h-1.5 bg-border/50">
           <div
@@ -320,19 +327,21 @@ export default function AddContractorPage() {
                 required
               />
 
-              <Select
+              <Autocomplete
                 label="Primary Trade / Category"
-                options={TRADES.map((t) => ({ value: t, label: t }))}
+                placeholder="Select or type a trade..."
+                options={TRADES}
                 value={formData.trade}
-                onChange={(e) => handleChange("trade", e.target.value)}
+                onSelect={(val) => handleChange("trade", val)}
                 required
               />
 
-              <Input
-                label="Primary Skill (what they're best known for)"
-                placeholder="e.g. Oracle Fusion PPM, React.js, TIG Welding"
+              <Autocomplete
+                label="Primary Skill"
+                placeholder="Select or type a skill..."
+                options={SKILLS}
                 value={formData.primarySkill}
-                onChange={(e) => handleChange("primarySkill", e.target.value)}
+                onSelect={(val) => handleChange("primarySkill", val)}
                 required
               />
             </div>
@@ -370,11 +379,12 @@ export default function AddContractorPage() {
               <div className="space-y-2">
                 <label className="block text-sm font-semibold text-text-primary">Secondary Skills</label>
                 <div className="flex gap-2">
-                  <Input
+                  <Autocomplete
                     className="flex-1"
-                    placeholder="e.g. SQL, ABAP, Node.js..."
+                    placeholder="Select or type secondary skills..."
+                    options={SKILLS}
                     value={currentSecondarySkill}
-                    onChange={(e) => setCurrentSecondarySkill(e.target.value)}
+                    onSelect={(val) => setCurrentSecondarySkill(val)}
                     onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addSecondarySkill())}
                   />
                   <Button type="button" variant="secondary" onClick={addSecondarySkill}>Add</Button>
@@ -451,6 +461,29 @@ export default function AddContractorPage() {
                     required
                   />
                 </div>
+
+                {formData.rateAmount && parseFloat(formData.rateAmount) > 0 && (
+                  <div className="pt-4 border-t border-border/40 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mb-3 flex items-center gap-2">
+                       <Calculator size={12} className="text-primary" /> Estimated Pricing Breakdown
+                    </p>
+                    <div className="grid grid-cols-3 gap-3">
+                      {[
+                        { label: 'Hourly', value: formData.rateType === 'hourly' ? parseFloat(formData.rateAmount) : (formData.rateType === 'daily' ? parseFloat(formData.rateAmount) / 8 : parseFloat(formData.rateAmount) / (20 * 8)) },
+                        { label: 'Daily', value: formData.rateType === 'daily' ? parseFloat(formData.rateAmount) : (formData.rateType === 'hourly' ? parseFloat(formData.rateAmount) * 8 : parseFloat(formData.rateAmount) / 20) },
+                        { label: 'Monthly', value: formData.rateType === 'monthly' ? parseFloat(formData.rateAmount) : (formData.rateType === 'daily' ? parseFloat(formData.rateAmount) * 20 : parseFloat(formData.rateAmount) * 8 * 20) }
+                      ].map((rate) => (
+                        <div key={rate.label} className={`p-2.5 rounded-lg border ${formData.rateType.toLowerCase() === rate.label.toLowerCase() ? 'bg-primary/5 border-primary/20 ring-1 ring-primary/10' : 'bg-white border-border/60'} transition-all`}>
+                          <p className="text-[9px] font-bold text-text-muted uppercase mb-1">{rate.label}</p>
+                          <p className="text-sm font-bold text-text-primary">₹{Math.round(rate.value).toLocaleString()}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="mt-3 text-[10px] text-text-muted italic leading-relaxed">
+                      * Based on standard 8-hour workday and 20-day working month.
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Location Section */}
@@ -458,11 +491,12 @@ export default function AddContractorPage() {
                 <h4 className="text-sm font-bold text-text-primary flex items-center gap-2">
                   <Globe size={16} className="text-primary" /> Location
                 </h4>
-                <Input
+                <Autocomplete
                   label="Base Location"
-                  placeholder="e.g. Mumbai, India"
+                  placeholder="Select or type a location..."
+                  options={LOCATIONS}
                   value={formData.location}
-                  onChange={(e) => handleChange("location", e.target.value)}
+                  onSelect={(val) => handleChange("location", val)}
                   required
                 />
 
@@ -478,11 +512,12 @@ export default function AddContractorPage() {
                   <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
                     <label className="block text-sm font-semibold text-text-primary">Open for Locations</label>
                     <div className="flex gap-2">
-                      <Input
+                      <Autocomplete
                         className="flex-1"
-                        placeholder="e.g. Mumbai, Pune, Bangalore..."
+                        placeholder="Select or type specific locations..."
+                        options={LOCATIONS}
                         value={currentLocation}
-                        onChange={(e) => setCurrentLocation(e.target.value)}
+                        onSelect={(val) => setCurrentLocation(val)}
                         onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addLocation())}
                       />
                       <Button type="button" variant="secondary" onClick={addLocation}>Add</Button>
@@ -627,8 +662,10 @@ export default function AddContractorPage() {
 
               <div className="space-y-4">
                 <FileUpload
-                  label="Resume"
+                  label="Resume (Required)"
                   onUpload={(url) => handleChange("resumeUrl", url)}
+                  required={true}
+                  value={formData.resumeUrl}
                 />
 
                 <div>

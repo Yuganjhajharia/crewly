@@ -33,9 +33,9 @@ export const RATE_TYPES = [
 ] as const;
 
 export const LOCATION_PREFERENCES = [
-  { value: "offshore", label: "Offshore (Remote)" },
+  { value: "offshore", label: "Offshore" },
   { value: "onsite", label: "Onsite" },
-  { value: "open", label: "Open for Anything" },
+  { value: "open", label: "Both (Onsite, Offshore)" },
 ] as const;
 
 export const AVAILABILITY_TYPES = [
@@ -56,9 +56,9 @@ export const CURRENCIES = [
 ] as const;
 
 export const WORK_MODES = [
-  { value: "offshore", label: "Offshore (Remote)" },
+  { value: "offshore", label: "Offshore" },
   { value: "onsite", label: "Onsite" },
-  { value: "open", label: "Open" },
+  { value: "open", label: "Both (Onsite, Offshore)" },
 ] as const;
 
 export const AVAILABILITY_STATUS = {
@@ -116,4 +116,69 @@ export const INDUSTRIES = [
     description: "Find resources for oil & gas, renewable energy, and power generation.",
     icon: "Zap",
   },
+] as const;
+export const SKILLS = [
+  "React",
+  "Next.js",
+  "Node.js",
+  "TypeScript",
+  "Python",
+  "Java",
+  "C#",
+  "Go",
+  "Ruby",
+  "PHP",
+  "AWS",
+  "Azure",
+  "Google Cloud",
+  "Docker",
+  "Kubernetes",
+  "Terraform",
+  "Oracle Fusion",
+  "SAP S/4HANA",
+  "Salesforce",
+  "Microsoft Dynamics",
+  "PostgreSQL",
+  "MongoDB",
+  "SQL Server",
+  "Redis",
+  "Figma",
+  "Adobe XD",
+  "UI/UX Design",
+  "Product Management",
+  "PMP",
+  "AutoCAD",
+  "PLC Programming",
+  "Electrical Engineering",
+  "Site Management",
+  "Scaffold Safety",
+  "Welding Inspection",
+] as const;
+
+export const LOCATIONS = [
+  "Mumbai",
+  "Bangalore",
+  "Hyderabad",
+  "Pune",
+  "Delhi",
+  "Noida",
+  "Gurgaon",
+  "Chennai",
+  "Kolkata",
+  "Ahmedabad",
+  "Surat",
+  "Jaipur",
+  "London",
+  "Manchester",
+  "Birmingham",
+  "New York",
+  "San Francisco",
+  "Los Angeles",
+  "Chicago",
+  "Singapore",
+  "Dubai",
+  "Abu Dhabi",
+  "Riyadh",
+  "Amsterdam",
+  "Berlin",
 ] as const;

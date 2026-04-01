@@ -41,7 +41,7 @@ export default function BrowsePage() {
   const [minRate, setMinRate] = useState("");
   const [maxRate, setMaxRate] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("relevance");
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [showFilters, setShowFilters] = useState(false);
   const [selectedContractorIds, setSelectedContractorIds] = useState<number[]>([]);
   const [viewingResume, setViewingResume] = useState<{ url: string; name: string } | null>(null);
@@ -248,7 +248,10 @@ export default function BrowsePage() {
                       label="Trade"
                       value={selectedTrade}
                       onChange={(e) => setSelectedTrade(e.target.value)}
-                      options={tradeOptions.map((t) => ({ value: t, label: t }))} 
+                      options={[
+                        { value: "", label: "All Trades" },
+                        ...tradeOptions.map((t) => ({ value: t, label: t }))
+                      ]} 
                     />
                   </div>
 
@@ -258,6 +261,7 @@ export default function BrowsePage() {
                       value={selectedAvailability}
                       onChange={(e) => setSelectedAvailability(e.target.value)}
                       options={[
+                        { value: "", label: "All Availability" },
                         { value: "available", label: "Available Now" },
                         { value: "assigned", label: "On Assignment" },
                       ]}
@@ -269,10 +273,13 @@ export default function BrowsePage() {
                       label="Location"
                       value={selectedLocation}
                       onChange={(e) => setSelectedLocation(e.target.value)}
-                      options={locationOptions.map((location) => ({
-                        value: location,
-                        label: location,
-                      }))}
+                      options={[
+                        { value: "", label: "All Locations" },
+                        ...locationOptions.map((location) => ({
+                          value: location,
+                          label: location,
+                        }))
+                      ]}
                     />
                   </div>
 
@@ -324,15 +331,6 @@ export default function BrowsePage() {
           </h2>
           <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
             <button
-              onClick={() => setViewMode("grid")}
-              className={`p-2 rounded-lg transition-all ${viewMode === "grid"
-                ? "bg-white text-primary shadow-sm"
-                : "text-slate-500 hover:text-slate-800"
-                }`}
-            >
-              <Grid3X3 size={18} />
-            </button>
-            <button
               onClick={() => setViewMode("list")}
               className={`p-2 rounded-lg transition-all ${viewMode === "list"
                 ? "bg-white text-primary shadow-sm"
@@ -340,6 +338,15 @@ export default function BrowsePage() {
                 }`}
             >
               <List size={18} />
+            </button>
+            <button
+              onClick={() => setViewMode("grid")}
+              className={`p-2 rounded-lg transition-all ${viewMode === "grid"
+                ? "bg-white text-primary shadow-sm"
+                : "text-slate-500 hover:text-slate-800"
+                }`}
+            >
+              <Grid3X3 size={18} />
             </button>
           </div>
         </div>

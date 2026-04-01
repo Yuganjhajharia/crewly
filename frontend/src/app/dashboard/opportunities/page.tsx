@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { ProposeBenchModal } from "@/components/modals/ProposeBenchModal";
+import { SKILLS, LOCATIONS } from "@/constants";
 
 export default function OpportunitiesPage() {
     const [filters, setFilters] = useState({
@@ -71,13 +72,16 @@ export default function OpportunitiesPage() {
             {/* Filters */}
             <Card className="p-4 bg-white shadow-sm border border-border rounded-2xl flex flex-col md:flex-row gap-4">
                 <div className="relative flex-1">
-                    <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-                    <input
-                        type="text"
-                        placeholder="Search by job title or required skills..."
+                    <Select
                         value={filters.skill}
-                        onChange={handleSearchChange}
-                        className="w-full pl-10 pr-4 py-2.5 bg-bg-main border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                        onChange={(e) => {
+                            setFilters(prev => ({ ...prev, skill: e.target.value }));
+                            setDebouncedSkill(e.target.value);
+                        }}
+                        options={[
+                            { value: "", label: "All Skills" },
+                            ...SKILLS.map(s => ({ value: s, label: s }))
+                        ]}
                     />
                 </div>
                 <div className="w-full md:w-48">
@@ -93,13 +97,13 @@ export default function OpportunitiesPage() {
                     />
                 </div>
                 <div className="w-full md:w-48 relative">
-                    <MapPin size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-                    <input
-                        type="text"
-                        placeholder="Location filter..."
+                    <Select
                         value={filters.location}
                         onChange={(e) => setFilters((prev) => ({ ...prev, location: e.target.value }))}
-                        className="w-full pl-10 pr-4 py-2.5 bg-bg-main border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                        options={[
+                            { value: "", label: "Any Location" },
+                            ...LOCATIONS.map(l => ({ value: l, label: l }))
+                        ]}
                     />
                 </div>
             </Card>

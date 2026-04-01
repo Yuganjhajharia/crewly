@@ -6,12 +6,14 @@ import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { TRPCError } from '@trpc/server';
-import { sendEmail, generateOTP } from '../../services/email';
+import { sendOTPEmail, generateOTP } from '../../services/email';
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is required. Set it in your .env file.');
 }
 const JWT_SECRET: string = process.env.JWT_SECRET;
+
+
 
 // Signup input schema
 const signupInput = z.object({
@@ -54,7 +56,7 @@ export const authRouter = router({
         throw new TRPCError({ code: 'CONFLICT', message: 'An account with this email already exists' });
       }
 
-      // Hash password
+      // Hash password provided by user
       const hashedPassword = await bcrypt.hash(input.password, 12);
 
       // Create user
@@ -65,18 +67,63 @@ export const authRouter = router({
         email: input.email,
         password: hashedPassword,
         role: input.role,
-        isEmailVerified: true, // auto-verify for now
+        isEmailVerified: false, // will verify via first OTP
       }).returning();
 
       if (!user) {
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to create user' });
       }
 
-      // Generate token
-      const token = generateToken(user);
+      return {
+        success: true,
+        message: 'Account created. Please check your email for a verification code.',
+      };
+    }),
+
+  requestOtp: publicProcedure
+    .input(z.object({ email: z.string().email() }))
+    .mutation(async ({ input }) => {
+      const [user] = await db.select().from(users).where(eq(users.email, input.email));
+      if (!user) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'No account found with this email' });
+      }
+
+      const otp = generateOTP();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+      await db.update(users)
+        .set({ 
+          otpCode: otp, 
+          otpExpiresAt: expiresAt 
+        })
+        .where(eq(users.id, user.id));
+
+      await sendOTPEmail(input.email, otp);
+
+      return { success: true };
+    }),
+
+  verifyOtp: publicProcedure
+    .input(z.object({ email: z.string().email(), otp: z.string() }))
+    .mutation(async ({ input }) => {
+      const [user] = await db.select().from(users).where(eq(users.email, input.email));
+      if (!user) throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' });
+      
+      if (!user.otpCode || user.otpCode !== input.otp) {
+        throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Invalid verification code' });
+      }
+
+      if (user.otpExpiresAt && new Date() > user.otpExpiresAt) {
+        throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Verification code has expired' });
+      }
+
+      // Clear the code so it can't be used again
+      await db.update(users)
+        .set({ isEmailVerified: true, otpCode: null, otpExpiresAt: null })
+        .where(eq(users.id, user.id));
 
       return {
-        token,
+        token: generateToken(user),
         user: {
           id: user.id,
           email: user.email,
@@ -87,23 +134,10 @@ export const authRouter = router({
           industry: user.industry,
           website: user.website,
           location: user.location,
-          role: user.role, onboardingCompleted: user.onboardingCompleted,
+          role: user.role,
+          onboardingCompleted: user.onboardingCompleted,
         },
       };
-    }),
-
-  verifyOtp: publicProcedure
-    .input(z.object({ email: z.string().email(), otp: z.string() }))
-    .mutation(async ({ input }) => {
-      const [user] = await db.select().from(users).where(eq(users.email, input.email));
-      if (!user) throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' });
-      if (user.isEmailVerified) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Email already verified' });
-      if (user.otpCode !== input.otp) throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Invalid verification code' });
-      if (user.otpExpiresAt && new Date() > user.otpExpiresAt) throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Verification code expired' });
-
-      await db.update(users).set({ isEmailVerified: true, otpCode: null }).where(eq(users.id, user.id));
-
-      return { success: true, token: generateToken(user), user };
     }),
 
   login: publicProcedure

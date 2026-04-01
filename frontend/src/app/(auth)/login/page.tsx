@@ -4,20 +4,27 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
-import { LogIn, Eye, EyeOff, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { LogIn, Loader2, Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { useState, useEffect, Suspense } from "react";
 import { trpc } from "@/lib/trpc/client";
 import { useAuth } from "@/store/AuthContext";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
-export default function LoginPage() {
-  const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
+function LoginContent() {
+  const searchParams = useSearchParams();
+  const initialEmail = searchParams.get("email") || "";
+  const isNewUser = searchParams.get("new") === "true";
+
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [step, setStep] = useState<"login" | "otp">(isNewUser ? "otp" : "login");
   const [error, setError] = useState("");
   const { login } = useAuth();
   const router = useRouter();
 
+  // Mutation 1: Standard Password Login
   const loginMutation = trpc.auth.login.useMutation({
     onSuccess: (data) => {
       login(data.token, data.user);
@@ -28,10 +35,47 @@ export default function LoginPage() {
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Mutation 2: Request OTP (for new users)
+  const requestOtpMutation = trpc.auth.requestOtp.useMutation({
+    onSuccess: () => {
+      setStep("otp");
+      setError("");
+    },
+    onError: (err) => {
+      setError(err.message || "Failed to send code. Please try again.");
+    },
+  });
+
+  // Mutation 3: Verify OTP (for new users)
+  const verifyOtpMutation = trpc.auth.verifyOtp.useMutation({
+    onSuccess: (data) => {
+      login(data.token, data.user);
+      router.push("/dashboard");
+    },
+    onError: (err) => {
+      setError(err.message || "Invalid or expired code");
+    },
+  });
+
+  // Auto-send OTP if coming from signup
+  useEffect(() => {
+    if (initialEmail && isNewUser) {
+      setStep("otp");
+      requestOtpMutation.mutate({ email: initialEmail });
+    }
+  }, [initialEmail, isNewUser]);
+
+  const handlePasswordLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email || !password) return;
     setError("");
     loginMutation.mutate({ email, password });
+  };
+
+  const handleVerifyOtp = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (otp.length !== 6) return;
+    verifyOtpMutation.mutate({ email, otp });
   };
 
   return (
@@ -48,76 +92,119 @@ export default function LoginPage() {
             </span>
           </Link>
           <h1 className="text-2xl sm:text-3xl font-semibold text-text-primary mb-2 tracking-tight">
-            Welcome back
+            {step === "login" ? "Welcome back" : "Verify your email"}
           </h1>
           <p className="text-text-secondary text-base">
-            Log in to your Crewly account
+            {step === "login" 
+              ? "Sign in to your account" 
+              : `A verification code was sent to ${email}`}
           </p>
         </div>
 
-        <Card className="p-6 sm:p-10 shadow-sm">
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">
-                {error}
-              </div>
-            )}
+        <Card className="p-6 sm:p-10 shadow-sm transition-all duration-300">
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6">
+              {error}
+            </div>
+          )}
 
-            <Input
-              label="Email Address"
-              type="email"
-              placeholder="you@company.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <div className="relative">
+          {step === "login" ? (
+            <form className="space-y-6" onSubmit={handlePasswordLogin}>
               <Input
-                label="Password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                label="Email Address"
+                type="email"
+                placeholder="you@company.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
               />
-              <button
-                type="button"
-                className="absolute right-3 top-9 text-text-muted hover:text-text-primary transition-colors"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
 
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2.5 text-sm text-text-secondary cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  className="w-4 h-4 rounded border-border accent-primary"
+              <div className="relative group">
+                <Input
+                  label="Password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="pr-12"
                 />
-                Remember me
-              </label>
-              <span
-                className="text-sm font-medium text-text-secondary/50 cursor-not-allowed"
-                title="Coming soon"
-              >
-                Forgot password?
-              </span>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-[38px] text-text-muted hover:text-primary transition-colors focus:outline-none"
+                >
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
 
-            <Button
-              type="submit"
-              className="w-full gap-2 h-12 text-base"
-              disabled={loginMutation.isPending}
-            >
-              {loginMutation.isPending ? (
-                <Loader2 size={18} className="animate-spin" />
-              ) : (
-                <LogIn size={18} />
-              )}
-              {loginMutation.isPending ? "Logging in..." : "Log In"}
-            </Button>
-          </form>
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" className="w-4 h-4 rounded border-border accent-primary" />
+                  <span className="text-sm text-text-secondary">Remember me</span>
+                </label>
+                <Link href="/forgot-password" title="Coming soon!" className="text-sm font-medium text-primary hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full gap-2 h-12 text-base"
+                disabled={loginMutation.isPending}
+              >
+                {loginMutation.isPending ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : (
+                  <LogIn size={18} />
+                )}
+                {loginMutation.isPending ? "Signing in..." : "Sign In"}
+              </Button>
+            </form>
+          ) : (
+            <form className="space-y-6" onSubmit={handleVerifyOtp}>
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-text-primary">
+                  Verification Code
+                </label>
+                <div className="flex gap-2 justify-between">
+                  <input
+                    type="text"
+                    maxLength={6}
+                    placeholder="000000"
+                    className="w-full h-14 text-center text-2xl font-bold tracking-[0.5em] rounded-xl border-2 border-border focus:border-primary outline-none transition-all placeholder:text-text-muted/30"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                    autoFocus
+                    required
+                  />
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full gap-2 h-12 text-base"
+                disabled={verifyOtpMutation.isPending || otp.length !== 6}
+              >
+                {verifyOtpMutation.isPending ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : (
+                  <LogIn size={18} />
+                )}
+                {verifyOtpMutation.isPending ? "Verifying..." : "Verify & Start"}
+              </Button>
+
+              <div className="text-center">
+                <button
+                  type="button"
+                  className="text-sm font-medium text-text-secondary hover:text-text-primary transition-colors py-2"
+                  onClick={() => setStep("login")}
+                >
+                  ← Back to standard login
+                </button>
+              </div>
+            </form>
+          )}
 
           {/* Divider */}
           <div className="my-8 flex items-center gap-4">
@@ -128,7 +215,6 @@ export default function LoginPage() {
             <div className="flex-1 h-px bg-border" />
           </div>
 
-          {/* Social Login */}
           <button
             type="button"
             className="w-full flex items-center justify-center gap-3 h-12 rounded-full border-2 border-border bg-white text-sm font-medium text-text-primary hover:bg-bg-section hover:border-text-muted transition-all duration-200 cursor-pointer"
@@ -155,16 +241,27 @@ export default function LoginPage() {
           </button>
         </Card>
 
-        <p className="text-center text-sm text-text-secondary mt-8">
-          Don&apos;t have an account?{" "}
-          <Link
-            href="/signup"
-            className="font-semibold text-text-primary hover:underline underline-offset-2"
-          >
-            Sign up
-          </Link>
-        </p>
+        {step === "login" && (
+           <p className="text-center text-sm text-text-secondary mt-8">
+           Don&apos;t have an account?{" "}
+           <Link href="/signup" className="font-semibold text-primary hover:underline">
+             Sign up
+           </Link>
+         </p>
+        )}
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="animate-spin text-primary" size={32} />
+      </div>
+    }>
+      <LoginContent />
+    </Suspense>
   );
 }

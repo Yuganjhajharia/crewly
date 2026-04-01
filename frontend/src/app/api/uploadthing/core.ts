@@ -7,6 +7,7 @@ export const ourFileRouter = {
   // Define as many FileRoutes as you like, each with a unique routeSlug
   resumeUploader: f({
     pdf: { maxFileSize: "4MB", maxFileCount: 1 },
+    "application/pdf": { maxFileSize: "4MB", maxFileCount: 1 },
     "application/msword": { maxFileSize: "4MB", maxFileCount: 1 },
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": { maxFileSize: "4MB", maxFileCount: 1 }
   })

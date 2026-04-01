@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState } from "react";
 import { UploadCloud, File as FileIcon, X, CheckCircle, AlertCircle } from "lucide-react";
@@ -12,15 +12,23 @@ interface FileUploadProps {
   maxSizeMB?: number;
   label?: string;
   required?: boolean;
+  value?: string;
 }
 
 export function FileUpload({
   onUpload,
   label = "Upload Resume (PDF/DOC)",
-  required = false
+  required = false,
+  value
 }: FileUploadProps) {
-  const [fileUrl, setFileUrl] = useState<string | null>(null);
+  const [fileUrl, setFileUrl] = useState<string | null>(value || null);
   const [error, setError] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (value !== undefined) {
+      setFileUrl(value || null);
+    }
+  }, [value]);
 
   if (fileUrl) {
     return (
@@ -37,6 +45,7 @@ export function FileUpload({
             type="button"
             onClick={() => {
               setFileUrl(null);
+              onUpload("");
             }}
             className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white border border-gray-200 text-gray-500 hover:text-red-500 hover:border-red-500 flex items-center justify-center transition-colors shadow-sm"
           >

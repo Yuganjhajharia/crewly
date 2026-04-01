@@ -168,8 +168,8 @@ export const contractorsRouter = router({
       rateAmount: z.number().min(1, 'Rate amount is required'),
       availabilityType: z.enum(['immediate', 'scheduled']).default('immediate'),
       availableFrom: z.string().optional(), // ISO date string
-      bio: z.string().optional(),
-      resumeUrl: z.string().optional(),
+      bio: z.string().min(1, 'Bio is required'),
+      resumeUrl: z.string().min(1, 'Resume is required'),
     }))
     .mutation(async ({ ctx, input }) => {
       
@@ -218,6 +218,7 @@ export const contractorsRouter = router({
         availabilityType: z.enum(['immediate', 'scheduled']).optional(),
         availableFrom: z.string().optional(),
         bio: z.string().optional(),
+        resumeUrl: z.string().min(1, 'Resume URL is required for bulk import'),
       })).min(1, 'At least one contractor required'),
     }))
     .mutation(async ({ ctx, input }) => {
@@ -239,6 +240,7 @@ export const contractorsRouter = router({
         availabilityType: c.availabilityType || 'immediate',
         availableFrom: c.availableFrom ? new Date(c.availableFrom) : null,
         bio: c.bio || '',
+        resumeUrl: c.resumeUrl,
         // Legacy backward compat
         skills: [c.primarySkill, ...(c.secondarySkills || [])],
         dayRate: (c.rateType || 'daily') === 'daily' ? c.rateAmount : null,

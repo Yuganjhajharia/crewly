@@ -1,9 +1,13 @@
 "use client";
 
-import { useRef, useState, ReactNode } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 
-export default function Magnetic({ children }: { children: ReactNode }) {
+interface MagneticProps {
+  children: React.ReactElement;
+}
+
+export default function Magnetic({ children }: MagneticProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
@@ -11,13 +15,12 @@ export default function Magnetic({ children }: { children: ReactNode }) {
     if (!ref.current) return;
     
     const { clientX, clientY } = e;
-    // Measure from the static wrapper to prevent jitter/recursion
     const { height, width, left, top } = ref.current.getBoundingClientRect();
+    const middleX = clientX - (left + width / 2);
+    const middleY = clientY - (top + height / 2);
     
-    // Scale down the movement slightly to prevent the element from jumping out of cursor range
-    const middleX = (clientX - (left + width / 2)) * 0.2;
-    const middleY = (clientY - (top + height / 2)) * 0.2;
-    setPosition({ x: middleX, y: middleY });
+    // The multiplier defines the intensity of the magnetic effect
+    setPosition({ x: middleX * 0.15, y: middleY * 0.15 });
   };
 
   const reset = () => {
@@ -27,19 +30,15 @@ export default function Magnetic({ children }: { children: ReactNode }) {
   const { x, y } = position;
 
   return (
-    <div
-      style={{ position: "relative", display: "inline-flex" }}
+    <motion.div
+      style={{ position: "relative" }}
       ref={ref}
       onMouseMove={handleMouse}
       onMouseLeave={reset}
-      className="magnetic-wrapper"
+      animate={{ x, y }}
+      transition={{ type: "spring", stiffness: 150, damping: 15, mass: 0.1 }}
     >
-      <motion.div
-        animate={{ x, y }}
-        transition={{ type: "spring", stiffness: 150, damping: 15, mass: 0.1 }}
-      >
-        {children}
-      </motion.div>
-    </div>
+      {children}
+    </motion.div>
   );
 }
