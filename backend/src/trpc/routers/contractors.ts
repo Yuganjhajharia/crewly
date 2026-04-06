@@ -37,6 +37,9 @@ export const contractorsRouter = router({
           specificLocations: contractors.specificLocations,
           rateType: contractors.rateType,
           rateAmount: contractors.rateAmount,
+          hourlyRate: contractors.hourlyRate,
+          dailyRate: contractors.dailyRate,
+          monthlyRate: contractors.monthlyRate,
           availabilityType: contractors.availabilityType,
           availableFrom: contractors.availableFrom,
           bio: contractors.bio,
@@ -135,6 +138,9 @@ export const contractorsRouter = router({
           specificLocations: contractors.specificLocations,
           rateType: contractors.rateType,
           rateAmount: contractors.rateAmount,
+          hourlyRate: contractors.hourlyRate,
+          dailyRate: contractors.dailyRate,
+          monthlyRate: contractors.monthlyRate,
           availabilityType: contractors.availabilityType,
           availableFrom: contractors.availableFrom,
           bio: contractors.bio,
@@ -155,20 +161,23 @@ export const contractorsRouter = router({
 
   create: protectedProcedure
     .input(z.object({
-      name: z.string().min(1, 'Name is required'),
-      trade: z.string().min(1, 'Trade is required'),
-      primarySkill: z.string().min(1, 'Primary skill is required'),
+      name: z.string().min(1, 'Name is required').max(100),
+      trade: z.string().min(1, 'Trade is required').max(100),
+      primarySkill: z.string().min(1, 'Primary skill is required').max(100),
       secondarySkills: z.array(z.string()).optional(),
-      experienceYears: z.number().min(0),
-      relevantExperience: z.number().min(0).optional(),
-      location: z.string().min(1, 'Location is required'),
+      experienceYears: z.number().min(0).max(60, 'Experience cannot exceed 60 years'),
+      relevantExperience: z.number().min(0).max(60).optional(),
+      location: z.string().min(1, 'Location is required').max(200),
       locationPreference: z.enum(['offshore', 'onsite', 'open']).default('open'),
-      specificLocations: z.array(z.string()).optional(),
+      specificLocations: z.array(z.string().max(200)).max(20).optional(),
       rateType: z.enum(['hourly', 'daily', 'monthly']).default('daily'),
-      rateAmount: z.number().min(1, 'Rate amount is required'),
+      rateAmount: z.number().min(1, 'Rate amount is required').max(10000000, 'Rate too high'),
+      hourlyRate: z.number().optional(),
+      dailyRate: z.number().optional(),
+      monthlyRate: z.number().optional(),
       availabilityType: z.enum(['immediate', 'scheduled']).default('immediate'),
       availableFrom: z.string().optional(), // ISO date string
-      bio: z.string().min(1, 'Bio is required'),
+      bio: z.string().min(1, 'Bio is required').max(5000),
       resumeUrl: z.string().min(1, 'Resume is required'),
     }))
     .mutation(async ({ ctx, input }) => {
@@ -187,6 +196,9 @@ export const contractorsRouter = router({
         specificLocations: input.specificLocations || [],
         rateType: input.rateType,
         rateAmount: input.rateAmount,
+        hourlyRate: input.hourlyRate,
+        dailyRate: input.dailyRate,
+        monthlyRate: input.monthlyRate,
         availabilityType: input.availabilityType,
         availableFrom: input.availableFrom ? new Date(input.availableFrom) : null,
         bio: input.bio || '',
@@ -208,18 +220,18 @@ export const contractorsRouter = router({
         trade: z.string().min(1),
         primarySkill: z.string().min(1),
         secondarySkills: z.array(z.string()).optional(),
-        experienceYears: z.number().min(0),
-        relevantExperience: z.number().min(0).optional(),
-        location: z.string().min(1),
+        experienceYears: z.number().min(0).max(60),
+        relevantExperience: z.number().min(0).max(60).optional(),
+        location: z.string().min(1).max(200),
         locationPreference: z.enum(['offshore', 'onsite', 'open']).optional(),
-        specificLocations: z.array(z.string()).optional(),
+        specificLocations: z.array(z.string().max(200)).max(20).optional(),
         rateType: z.enum(['hourly', 'daily', 'monthly']).optional(),
-        rateAmount: z.number().min(1),
+        rateAmount: z.number().min(1).max(10000000),
         availabilityType: z.enum(['immediate', 'scheduled']).optional(),
         availableFrom: z.string().optional(),
-        bio: z.string().optional(),
+        bio: z.string().max(5000).optional(),
         resumeUrl: z.string().min(1, 'Resume URL is required for bulk import'),
-      })).min(1, 'At least one contractor required'),
+      })).min(1, 'At least one contractor required').max(500, 'Maximum 500 contractors per import'),
     }))
     .mutation(async ({ ctx, input }) => {
       
@@ -329,6 +341,9 @@ export const contractorsRouter = router({
       specificLocations: z.array(z.string()).optional(),
       rateType: z.enum(['hourly', 'daily', 'monthly']).optional(),
       rateAmount: z.number().min(1).optional(),
+      hourlyRate: z.number().optional(),
+      dailyRate: z.number().optional(),
+      monthlyRate: z.number().optional(),
       availabilityType: z.enum(['immediate', 'scheduled']).optional(),
       availableFrom: z.string().optional(),
       bio: z.string().optional(),
@@ -365,6 +380,9 @@ export const contractorsRouter = router({
       if (updateData.specificLocations !== undefined) setValues.specificLocations = updateData.specificLocations;
       if (updateData.rateType !== undefined) setValues.rateType = updateData.rateType;
       if (updateData.rateAmount !== undefined) setValues.rateAmount = updateData.rateAmount;
+      if (updateData.hourlyRate !== undefined) setValues.hourlyRate = updateData.hourlyRate;
+      if (updateData.dailyRate !== undefined) setValues.dailyRate = updateData.dailyRate;
+      if (updateData.monthlyRate !== undefined) setValues.monthlyRate = updateData.monthlyRate;
       if (updateData.availabilityType !== undefined) {
         setValues.availabilityType = updateData.availabilityType;
         setValues.isAvailable = updateData.availabilityType === 'immediate';

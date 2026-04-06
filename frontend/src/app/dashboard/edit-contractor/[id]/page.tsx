@@ -50,6 +50,9 @@ export default function EditContractorPage() {
     specificLocations: [] as string[],
     rateType: "daily" as "hourly" | "daily" | "monthly",
     rateAmount: "",
+    hourlyRate: "",
+    dailyRate: "",
+    monthlyRate: "",
     availabilityType: "immediate" as "immediate" | "scheduled",
     availableFrom: "",
     bio: "",
@@ -71,7 +74,10 @@ export default function EditContractorPage() {
         locationPreference: (contractor.locationPreference as any) || "open",
         specificLocations: (contractor.specificLocations as any) || [],
         rateType: (contractor.rateType as any) || "daily",
-        rateAmount: contractor.dayRate ? String(contractor.dayRate) : (contractor.rateAmount ? String(contractor.rateAmount) : ""),
+        rateAmount: contractor.rateAmount ? String(contractor.rateAmount) : "",
+        hourlyRate: contractor.hourlyRate ? String(contractor.hourlyRate) : "",
+        dailyRate: contractor.dailyRate ? String(contractor.dailyRate) : "",
+        monthlyRate: contractor.monthlyRate ? String(contractor.monthlyRate) : "",
         availabilityType: (contractor.availabilityType as any) || "immediate",
         availableFrom: contractor.availableFrom && typeof contractor.availableFrom === 'string' ? contractor.availableFrom.split('T')[0] : "",
         bio: contractor.bio || "",
@@ -98,7 +104,61 @@ export default function EditContractorPage() {
   });
 
   const handleChange = (field: string, value: any) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (field === "rateAmount" || field === "hourlyRate" || field === "dailyRate" || field === "monthlyRate") {
+      const val = parseFloat(value);
+      if (isNaN(val) || val <= 0) {
+        // If clear or invalid, reset all related rate fields to empty
+        setFormData(prev => ({ 
+          ...prev, 
+          [field]: value,
+          rateAmount: field === "rateAmount" ? value : prev.rateType === field.replace("Rate", "") ? value : prev.rateAmount,
+          hourlyRate: (field === "rateAmount" || field === "hourlyRate") ? value : prev.hourlyRate,
+          dailyRate: (field === "rateAmount" || field === "dailyRate") ? value : prev.dailyRate,
+          monthlyRate: (field === "rateAmount" || field === "monthlyRate") ? value : prev.monthlyRate
+        }));
+        return;
+      }
+
+      let updates: any = { [field]: value };
+      
+      // Update the main rateAmount to match the active rateType
+      if (field === "hourlyRate" && formData.rateType === "hourly") updates.rateAmount = value;
+      if (field === "dailyRate" && formData.rateType === "daily") updates.rateAmount = value;
+      if (field === "monthlyRate" && formData.rateType === "monthly") updates.rateAmount = value;
+      if (field === "rateAmount") {
+          if (formData.rateType === "hourly") updates.hourlyRate = value;
+          if (formData.rateType === "daily") updates.dailyRate = value;
+          if (formData.rateType === "monthly") updates.monthlyRate = value;
+      }
+
+      // Logic for syncing: if one is changed, others update based on 8hr/20day
+      if (field === "hourlyRate") {
+        updates.dailyRate = Math.round(val * 8).toString();
+        updates.monthlyRate = Math.round(val * 8 * 20).toString();
+      } else if (field === "dailyRate") {
+        updates.hourlyRate = Math.round(val / 8).toString();
+        updates.monthlyRate = Math.round(val * 20).toString();
+      } else if (field === "monthlyRate") {
+        updates.hourlyRate = Math.round(val / (20 * 8)).toString();
+        updates.dailyRate = Math.round(val / 20).toString();
+      } else if (field === "rateAmount") {
+          const type = formData.rateType;
+          if (type === 'hourly') {
+              updates.dailyRate = Math.round(val * 8).toString();
+              updates.monthlyRate = Math.round(val * 8 * 20).toString();
+          } else if (type === 'daily') {
+              updates.hourlyRate = Math.round(val / 8).toString();
+              updates.monthlyRate = Math.round(val * 20).toString();
+          } else if (type === 'monthly') {
+              updates.hourlyRate = Math.round(val / (20 * 8)).toString();
+              updates.dailyRate = Math.round(val / 20).toString();
+          }
+      }
+
+      setFormData(prev => ({ ...prev, ...updates }));
+    } else {
+      setFormData((prev) => ({ ...prev, [field]: value }));
+    }
   };
 
   const addSecondarySkill = () => {
@@ -199,7 +259,9 @@ export default function EditContractorPage() {
       specificLocations: formData.specificLocations,
       rateType: formData.rateType,
       rateAmount: formData.rateAmount ? Number(formData.rateAmount) : undefined,
-      dayRate: formData.rateAmount ? Number(formData.rateAmount) : undefined,
+      hourlyRate: formData.hourlyRate ? Number(formData.hourlyRate) : undefined,
+      dailyRate: formData.dailyRate ? Number(formData.dailyRate) : undefined,
+      monthlyRate: formData.monthlyRate ? Number(formData.monthlyRate) : undefined,
       availabilityType: formData.availabilityType,
       availableFrom: formData.availabilityType === "scheduled" ? formData.availableFrom : undefined,
       bio: formData.bio,
@@ -448,23 +510,70 @@ export default function EditContractorPage() {
                 <h4 className="text-sm font-bold text-text-primary flex items-center gap-2">
                   <IndianRupee size={16} className="text-primary" /> Pricing
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Select
-                    label="Rate Type"
-                    options={RATE_TYPES.map(r => ({ value: r.value, label: r.label }))}
-                    value={formData.rateType}
-                    onChange={(e) => handleChange("rateType", e.target.value)}
-                    required
-                  />
-                  <Input
-                    label={`Rate Amount (₹ / ${formData.rateType})`}
-                    type="number"
-                    placeholder={formData.rateType === "hourly" ? "e.g. 1500" : formData.rateType === "daily" ? "e.g. 8000" : "e.g. 180000"}
-                    value={formData.rateAmount}
-                    onChange={(e) => handleChange("rateAmount", e.target.value)}
-                    required
-                  />
-                </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div className="space-y-4">
+                      <Select
+                        label="Engagement Type (Primary)"
+                        options={RATE_TYPES.map(r => ({ value: r.value, label: r.label }))}
+                        value={formData.rateType}
+                        onChange={(e) => handleChange("rateType", e.target.value)}
+                        required
+                      />
+                      <Input
+                        label={`Value (₹ / ${formData.rateType})`}
+                        type="number"
+                        placeholder="e.g. 8000"
+                        value={formData.rateAmount}
+                        onChange={(e) => handleChange("rateAmount", e.target.value)}
+                        required
+                      />
+                    </div>
+
+                    <div className="bg-white rounded-xl p-4 border border-border shadow-sm space-y-4">
+                      <h5 className="text-[10px] font-black uppercase tracking-widest text-text-muted mb-2">Interactive Pricing Suite</h5>
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-4">
+                          <label className="text-xs font-bold text-text-secondary flex items-center gap-1.5"><Clock size={12}/> Hourly</label>
+                          <div className="relative w-32">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-[10px] font-bold">₹</span>
+                            <input 
+                              type="number" 
+                              className="w-full pl-6 pr-3 py-1.5 bg-bg-main border border-border rounded-lg text-xs font-black focus:ring-1 focus:ring-primary outline-none"
+                              value={Math.round(Number(formData.hourlyRate))}
+                              onChange={(e) => handleChange("hourlyRate", e.target.value)}
+                            />
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-4">
+                          <label className="text-xs font-bold text-text-secondary flex items-center gap-1.5"><Briefcase size={12}/> Daily</label>
+                          <div className="relative w-32">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-[10px] font-bold">₹</span>
+                            <input 
+                              type="number" 
+                              className="w-full pl-6 pr-3 py-1.5 bg-bg-main border border-border rounded-lg text-xs font-black focus:ring-1 focus:ring-primary outline-none"
+                              value={Math.round(Number(formData.dailyRate))}
+                              onChange={(e) => handleChange("dailyRate", e.target.value)}
+                            />
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-4">
+                          <label className="text-xs font-bold text-text-secondary flex items-center gap-1.5"><Calendar size={12}/> Monthly</label>
+                          <div className="relative w-32">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-[10px] font-bold">₹</span>
+                            <input 
+                              type="number" 
+                              className="w-full pl-6 pr-3 py-1.5 bg-bg-main border border-border rounded-lg text-xs font-black focus:ring-1 focus:ring-primary outline-none"
+                              value={Math.round(Number(formData.monthlyRate))}
+                              onChange={(e) => handleChange("monthlyRate", e.target.value)}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-[9px] font-medium text-text-muted italic leading-tight pt-1 border-t border-border/50">
+                        * Values auto-sync based on standard 8h/day, 20d/mo logic. Manual overrides allowed.
+                      </p>
+                    </div>
+                  </div>
               </div>
 
               {/* Location Section */}

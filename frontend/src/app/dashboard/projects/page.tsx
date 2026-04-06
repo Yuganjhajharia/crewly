@@ -30,7 +30,8 @@ import { useAuth } from "@/store/AuthContext";
 import { useState } from "react";
 
 export default function ProjectsPage() {
-  const { user } = useAuth();
+  const { user, activeRole } = useAuth();
+  const isVendorMode = activeRole === "vendor";
   const [managingProjectId, setManagingProjectId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<"active" | "history" | "upcoming">("active");
   const utils = trpc.useUtils();
@@ -119,7 +120,7 @@ export default function ProjectsPage() {
           </p>
         </div>
 
-        {user?.role !== "vendor" && (
+        {!isVendorMode && (
           <Link href="/dashboard/browse">
             <Button className="gap-2 shadow-sm rounded-xl h-11 px-6">
               New Engagement
@@ -185,7 +186,7 @@ export default function ProjectsPage() {
                                 {project.jobTitle}
                               </h3>
                               {/* Display resource details for clients, or client details for vendors */}
-                              {user?.role === "vendor" ? (
+                              {isVendorMode ? (
                                 <div className="flex items-center text-sm text-text-secondary mt-1 gap-2">
                                   <Building2 size={14} />
                                   <span>Client:</span>
@@ -320,9 +321,9 @@ export default function ProjectsPage() {
                 <p className="text-text-secondary max-w-md mb-8">
                   You don't have any {activeTab === "active" ? "ongoing" : "upcoming"} resource engagements right now. When a booking request is accepted, it will appear here.
                 </p>
-                <Link href={user?.role === "vendor" ? "/dashboard/requests" : "/dashboard/browse"}>
+                <Link href={isVendorMode ? "/dashboard/requests" : "/dashboard/browse"}>
                   <Button className="h-12 px-8 rounded-full shadow-md hover:shadow-lg transition-transform hover:-translate-y-0.5">
-                    {user?.role === "vendor" ? "View Incoming Requests" : "Find resources to Hire"}
+                    {isVendorMode ? "View Incoming Requests" : "Find resources to Hire"}
                   </Button>
                 </Link>
               </Card>
@@ -356,7 +357,7 @@ export default function ProjectsPage() {
                               <h3 className="text-xl font-bold text-text-primary">
                                 {project.jobTitle}
                               </h3>
-                              {user?.role === "vendor" ? (
+                              {isVendorMode ? (
                                 <div className="flex items-center text-sm text-text-secondary mt-1 gap-2">
                                   <Building2 size={14} />
                                   <span>Client:</span>

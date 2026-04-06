@@ -35,6 +35,9 @@ export const contractors = pgTable('contractors', {
   specificLocations: text('specific_locations').array(),
   rateType: text('rate_type'), // 'hourly', 'daily', 'monthly'
   rateAmount: integer('rate_amount'),
+  hourlyRate: integer('hourly_rate'),
+  dailyRate: integer('daily_rate'),
+  monthlyRate: integer('monthly_rate'),
   availabilityType: text('availability_type'), // 'immediate', 'scheduled'
   availableFrom: timestamp('available_from'),
   resumeUrl: text('resume_url'),
@@ -59,6 +62,9 @@ export const bookings = pgTable('bookings', {
   negotiatedRateType: text('negotiated_rate_type'), // 'hourly', 'daily', 'monthly'
   counterOfferRate: integer('counter_offer_rate'),
   negotiationNote: text('negotiation_note'),
+  requestedEndDate: timestamp('requested_end_date'),
+  extensionNotes: text('extension_notes'),
+  extensionStatus: text('extension_status').default('none'), // 'none', 'pending', 'approved', 'rejected'
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 

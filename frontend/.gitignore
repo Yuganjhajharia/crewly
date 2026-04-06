@@ -1,6 +1,8 @@
-﻿# Environment
-.env.local
+# Environment
 .env
+.env.local
+.env.production
+.env*.local
 
 # Next.js build
 .next/

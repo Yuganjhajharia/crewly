@@ -7,6 +7,7 @@ import { appRouter } from './trpc';
 import { createContext } from './trpc/trpc';
 import { db } from './db';
 import { sql } from 'drizzle-orm';
+import { runHousekeeping } from './services/housekeeping';
 
 // Keep Neon DB compute alive by pinging every 4 minutes
 // Neon free-tier auto-suspends after 5 min of inactivity
@@ -18,6 +19,14 @@ setInterval(async () => {
     console.warn('[db-keepalive] ping failed:', err);
   }
 }, DB_KEEPALIVE_MS);
+
+// Run housekeeping every hour to auto-complete expired bookings
+// Also runs once on startup (after a 30s delay to let DB warm up)
+const HOUSEKEEPING_INTERVAL_MS = 60 * 60 * 1000; // 1 hour
+setTimeout(() => {
+  runHousekeeping(); // initial run
+  setInterval(runHousekeeping, HOUSEKEEPING_INTERVAL_MS);
+}, 30_000);
 
 // Also warm up the connection immediately on startup and ensure schema is up to date
 (async () => {

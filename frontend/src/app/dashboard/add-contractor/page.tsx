@@ -44,6 +44,9 @@ export default function AddContractorPage() {
     specificLocations: [] as string[],
     rateType: "daily" as "hourly" | "daily" | "monthly",
     rateAmount: "",
+    hourlyRate: "",
+    dailyRate: "",
+    monthlyRate: "",
     availabilityType: "immediate" as "immediate" | "scheduled",
     availableFrom: "",
     bio: "",
@@ -63,7 +66,61 @@ export default function AddContractorPage() {
   });
 
   const handleChange = (field: string, value: any) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (field === "rateAmount" || field === "hourlyRate" || field === "dailyRate" || field === "monthlyRate") {
+      const val = parseFloat(value);
+      if (isNaN(val) || val <= 0) {
+        // If clear or invalid, reset all related rate fields to empty
+        setFormData(prev => ({ 
+          ...prev, 
+          [field]: value,
+          rateAmount: field === "rateAmount" ? value : prev.rateType === field.replace("Rate", "") ? value : prev.rateAmount,
+          hourlyRate: (field === "rateAmount" || field === "hourlyRate") ? value : prev.hourlyRate,
+          dailyRate: (field === "rateAmount" || field === "dailyRate") ? value : prev.dailyRate,
+          monthlyRate: (field === "rateAmount" || field === "monthlyRate") ? value : prev.monthlyRate
+        }));
+        return;
+      }
+
+      let updates: any = { [field]: value };
+      
+      // Update the main rateAmount to match the active rateType
+      if (field === "hourlyRate" && formData.rateType === "hourly") updates.rateAmount = value;
+      if (field === "dailyRate" && formData.rateType === "daily") updates.rateAmount = value;
+      if (field === "monthlyRate" && formData.rateType === "monthly") updates.rateAmount = value;
+      if (field === "rateAmount") {
+          if (formData.rateType === "hourly") updates.hourlyRate = value;
+          if (formData.rateType === "daily") updates.dailyRate = value;
+          if (formData.rateType === "monthly") updates.monthlyRate = value;
+      }
+
+      // Logic for syncing: if one is changed, others update based on 8hr/20day
+      if (field === "hourlyRate") {
+        updates.dailyRate = Math.round(val * 8).toString();
+        updates.monthlyRate = Math.round(val * 8 * 20).toString();
+      } else if (field === "dailyRate") {
+        updates.hourlyRate = Math.round(val / 8).toString();
+        updates.monthlyRate = Math.round(val * 20).toString();
+      } else if (field === "monthlyRate") {
+        updates.hourlyRate = Math.round(val / (20 * 8)).toString();
+        updates.dailyRate = Math.round(val / 20).toString();
+      } else if (field === "rateAmount") {
+          const type = formData.rateType;
+          if (type === 'hourly') {
+              updates.dailyRate = Math.round(val * 8).toString();
+              updates.monthlyRate = Math.round(val * 8 * 20).toString();
+          } else if (type === 'daily') {
+              updates.hourlyRate = Math.round(val / 8).toString();
+              updates.monthlyRate = Math.round(val * 20).toString();
+          } else if (type === 'monthly') {
+              updates.hourlyRate = Math.round(val / (20 * 8)).toString();
+              updates.dailyRate = Math.round(val / 20).toString();
+          }
+      }
+
+      setFormData(prev => ({ ...prev, ...updates }));
+    } else {
+      setFormData((prev) => ({ ...prev, [field]: value }));
+    }
   };
 
   const addSecondarySkill = () => {
@@ -170,6 +227,9 @@ export default function AddContractorPage() {
       specificLocations: formData.specificLocations,
       rateType: formData.rateType,
       rateAmount: parseInt(formData.rateAmount),
+      hourlyRate: parseInt(formData.hourlyRate) || undefined,
+      dailyRate: parseInt(formData.dailyRate) || undefined,
+      monthlyRate: parseInt(formData.monthlyRate) || undefined,
       availabilityType: formData.availabilityType,
       availableFrom: formData.availabilityType === "scheduled" ? formData.availableFrom : undefined,
       bio: formData.bio,
@@ -223,6 +283,9 @@ export default function AddContractorPage() {
                     specificLocations: [],
                     rateType: "daily",
                     rateAmount: "",
+                    hourlyRate: "",
+                    dailyRate: "",
+                    monthlyRate: "",
                     availabilityType: "immediate",
                     availableFrom: "",
                     bio: "",
@@ -462,28 +525,65 @@ export default function AddContractorPage() {
                   />
                 </div>
 
-                {formData.rateAmount && parseFloat(formData.rateAmount) > 0 && (
-                  <div className="pt-4 border-t border-border/40 animate-in fade-in slide-in-from-top-2 duration-300">
-                    <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mb-3 flex items-center gap-2">
-                       <Calculator size={12} className="text-primary" /> Estimated Pricing Breakdown
-                    </p>
-                    <div className="grid grid-cols-3 gap-3">
-                      {[
-                        { label: 'Hourly', value: formData.rateType === 'hourly' ? parseFloat(formData.rateAmount) : (formData.rateType === 'daily' ? parseFloat(formData.rateAmount) / 8 : parseFloat(formData.rateAmount) / (20 * 8)) },
-                        { label: 'Daily', value: formData.rateType === 'daily' ? parseFloat(formData.rateAmount) : (formData.rateType === 'hourly' ? parseFloat(formData.rateAmount) * 8 : parseFloat(formData.rateAmount) / 20) },
-                        { label: 'Monthly', value: formData.rateType === 'monthly' ? parseFloat(formData.rateAmount) : (formData.rateType === 'daily' ? parseFloat(formData.rateAmount) * 20 : parseFloat(formData.rateAmount) * 8 * 20) }
-                      ].map((rate) => (
-                        <div key={rate.label} className={`p-2.5 rounded-lg border ${formData.rateType.toLowerCase() === rate.label.toLowerCase() ? 'bg-primary/5 border-primary/20 ring-1 ring-primary/10' : 'bg-white border-border/60'} transition-all`}>
-                          <p className="text-[9px] font-bold text-text-muted uppercase mb-1">{rate.label}</p>
-                          <p className="text-sm font-bold text-text-primary">₹{Math.round(rate.value).toLocaleString()}</p>
+                {/* Interactive Pricing Breakdown */}
+                <div className="pt-4 border-t border-border/40 animate-in fade-in slide-in-from-top-2 duration-300">
+                  <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <Calculator size={12} className="text-primary" /> Multi-engagement pricing
+                  </p>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {[
+                      { label: 'Hourly', field: 'hourlyRate', icon: Clock },
+                      { label: 'Daily', field: 'dailyRate', icon: Briefcase },
+                      { label: 'Monthly', field: 'monthlyRate', icon: Calendar }
+                    ].map((rate) => {
+                      const isActive = formData.rateType.toLowerCase() === rate.label.toLowerCase();
+                      return (
+                        <div 
+                          key={rate.label} 
+                          className={`p-3 rounded-xl border transition-all relative ${
+                            isActive 
+                              ? 'bg-primary/5 border-primary/30 ring-1 ring-primary/10 shadow-sm' 
+                              : 'bg-white border-border/60 hover:border-primary/20'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center gap-1.5">
+                              <div className={`p-1 rounded-md ${isActive ? 'bg-primary text-white' : 'bg-bg-section text-text-muted'}`}>
+                                <rate.icon size={10} />
+                              </div>
+                              <span className="text-[9px] font-black text-text-muted uppercase tracking-tighter">{rate.label}</span>
+                            </div>
+                            {isActive && (
+                              <div className="text-[8px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">Base</div>
+                            )}
+                          </div>
+                          
+                          <div className="relative group">
+                            <span className="absolute left-0 top-1/2 -translate-y-1/2 text-text-muted font-bold text-xs pl-2">₹</span>
+                            <input
+                              type="number"
+                              className="w-full bg-transparent border-none p-0 pl-5 text-sm font-black text-text-primary focus:ring-0 focus:outline-none placeholder:text-text-muted/30"
+                              placeholder="0"
+                              value={formData[rate.field as keyof typeof formData]}
+                              onChange={(e) => {
+                                // If this is the active type, also update rateAmount
+                                if (isActive) handleChange("rateAmount", e.target.value);
+                                handleChange(rate.field, e.target.value);
+                              }}
+                            />
+                            <div className="absolute right-0 bottom-0 w-full h-[1px] bg-border/20 scale-x-0 group-focus-within:scale-x-100 transition-transform origin-left bg-primary"></div>
+                          </div>
                         </div>
-                      ))}
-                    </div>
-                    <p className="mt-3 text-[10px] text-text-muted italic leading-relaxed">
-                      * Based on standard 8-hour workday and 20-day working month.
-                    </p>
+                      );
+                    })}
                   </div>
-                )}
+                  
+                  <p className="mt-3 text-[10px] text-text-muted italic leading-relaxed flex items-start gap-1.5">
+                    <span className="text-primary font-bold">INFO:</span>
+                    Entering any rate auto-syncs the others (8h/day, 20d/mo). You can manually override any values.
+                  </p>
+                </div>
               </div>
 
               {/* Location Section */}

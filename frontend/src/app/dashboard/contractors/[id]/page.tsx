@@ -35,12 +35,14 @@ export default function ContractorProfilePage() {
   const params = useParams();
   const router = useRouter();
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, activeRole } = useAuth();
+  
+  const isVendorMode = activeRole === "vendor";
   
   const backLink = pathname.startsWith("/dashboard") 
-    ? (user?.role === "vendor" ? "/dashboard/bench" : "/dashboard/browse") 
+    ? (isVendorMode ? "/dashboard/bench" : "/dashboard/browse") 
     : "/browse";
-  const backLabel = pathname.startsWith("/dashboard") && user?.role === "vendor" ? "Back to Bench" : "Back to Browse";
+  const backLabel = pathname.startsWith("/dashboard") && isVendorMode ? "Back to Bench" : "Back to Browse";
   
   const basePath = pathname.startsWith("/dashboard") ? "/dashboard" : "";
   const contractorId = parseInt(params.id as string);
@@ -94,6 +96,7 @@ export default function ContractorProfilePage() {
 
   const initials = contractor.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
   const isAvailable = contractor.availabilityType === 'immediate' || contractor.isAvailable;
+  const isOwner = isVendorMode && user?.id === contractor.vendorId;
   
   const mockRating = (4.5 + Math.random() * 0.5).toFixed(1);
   const mockJobs = Math.floor(Math.random() * 20) + 3;
@@ -284,27 +287,45 @@ export default function ContractorProfilePage() {
               <Card className="p-1 md:p-1.5 rounded-[28px] shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-slate-200/50 bg-white/80 backdrop-blur-xl sticky top-24 overflow-hidden">
                 <div className="bg-white rounded-[22px] p-6 md:p-7">
                   <div className="text-center pb-7 border-b border-slate-100">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-100 text-slate-500 text-xs font-semibold tracking-wide uppercase mb-4">
-                      Standard Rate
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-100 text-slate-500 text-[10px] font-bold tracking-widest uppercase mb-6">
+                      Pricing Summary
                     </div>
-                    <div className="flex items-baseline justify-center gap-1.5">
-                      <span className="text-[2.75rem] leading-none font-black text-slate-900 tracking-tight">
-                        {formatCurrency(Number(contractor.rateAmount || contractor.dayRate || 0))}
-                      </span>
-                      <span className="text-slate-400 font-semibold text-lg">
-                        /{contractor.rateType === 'hourly' ? 'hr' : contractor.rateType === 'monthly' ? 'mo' : 'day'}
-                      </span>
+                    
+                    <div className="grid grid-cols-1 gap-2.5">
+                      {[
+                        { label: 'Hourly', value: contractor.hourlyRate || ((contractor.rateType || 'hourly') === 'hourly' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) / 8 : (contractor.rateAmount || 0) / 160)), icon: Clock },
+                        { label: 'Daily', value: contractor.dailyRate || ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'hourly') === 'hourly' ? (contractor.rateAmount || 0) * 8 : (contractor.rateAmount || 0) / 20)), icon: Briefcase },
+                        { label: 'Monthly', value: contractor.monthlyRate || ((contractor.rateType || 'monthly') === 'monthly' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) * 20 : (contractor.rateAmount || 0) * 160)), icon: Calendar }
+                      ].map((rate) => {
+                        const isMain = (contractor.rateType || 'daily').toLowerCase() === rate.label.toLowerCase();
+                        return (
+                          <div key={rate.label} className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all ${isMain ? 'bg-slate-900 border-slate-900 shadow-md shadow-slate-900/10' : 'bg-slate-50 border-slate-100'}`}>
+                            <div className="flex items-center gap-2.5">
+                              <div className={`p-1.5 rounded-lg ${isMain ? 'bg-white/10 text-white' : 'bg-white text-slate-400 border border-slate-100 shadow-sm'}`}>
+                                <rate.icon size={14} />
+                              </div>
+                              <span className={`text-[10px] font-bold uppercase tracking-wider ${isMain ? 'text-white/70' : 'text-slate-400'}`}>{rate.label}</span>
+                            </div>
+                            <div className="flex items-baseline gap-0.5">
+                              <span className={`text-xs font-bold ${isMain ? 'text-white/60' : 'text-slate-400'}`}>₹</span>
+                              <span className={`text-base font-black tracking-tight ${isMain ? 'text-white' : 'text-slate-900'}`}>
+                                {Math.round(rate.value).toLocaleString()}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
 
-                    <div className={`mt-5 text-[13px] font-semibold px-3.5 py-2 rounded-xl inline-flex items-center gap-2 ${isAvailable ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/20" : "bg-amber-50 text-amber-700 ring-1 ring-amber-500/20"}`}>
+                    <div className={`mt-6 text-[11px] font-bold px-4 py-2 rounded-xl inline-flex items-center gap-2 ${isAvailable ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/20" : "bg-amber-50 text-amber-700 ring-1 ring-amber-500/20"}`}>
                       {isAvailable ? (
                         <>
-                          <CheckCircle2 size={16} className="text-emerald-500" />
+                          <CheckCircle2 size={14} className="text-emerald-500" />
                           Ready for next project
                         </>
                       ) : (
                         <>
-                          <Clock size={16} className="text-amber-500" />
+                          <Clock size={14} className="text-amber-500" />
                           Engaged conditionally
                         </>
                       )}
@@ -312,14 +333,14 @@ export default function ContractorProfilePage() {
                   </div>
 
                   <div className="py-7 space-y-3.5">
-                    {user?.id === contractor.vendorId ? (
+                    {isOwner ? (
                       <Link href={`/dashboard/edit-contractor/${contractor.id}`} className="block">
                         <Button className="w-full h-14 rounded-xl text-[15px] font-bold gap-2 bg-slate-900 text-white hover:bg-slate-800 shadow-md shadow-slate-900/10 hover:shadow-lg transition-all hover:-translate-y-0.5">
                           <UserPlus size={18} />
                           Edit Profile
                         </Button>
                       </Link>
-                    ) : user?.role === "vendor" ? (
+                    ) : isVendorMode ? (
                       <Link href="/dashboard/bench" className="block">
                         <Button className="w-full h-14 rounded-xl text-[15px] font-bold gap-2 bg-slate-900 text-white hover:bg-slate-800 shadow-md shadow-slate-900/10 hover:shadow-lg transition-all hover:-translate-y-0.5">
                           <Briefcase size={18} />
@@ -336,21 +357,32 @@ export default function ContractorProfilePage() {
                       </Button>
                     )}
 
-                    <Button
-                      className="w-full h-14 rounded-xl text-[15px] font-bold gap-2 border-2 text-slate-700 hover:text-slate-900 hover:bg-slate-50 bg-white transition-all"
-                      onClick={() => {
-                          if(contractor.resumeUrl) {
-                              setIsResumeOpen(true);
-                          } else {
-                              if(confirm("This contractor has not uploaded a resume file yet. Would you like to message the vendor?")) {
-                                  handleBookClick();
-                              }
-                          }
-                      }}
-                    >
-                      <FileText size={18} className={contractor.resumeUrl ? "text-blue-500" : "text-slate-400"} />
-                      {contractor.resumeUrl ? "View Full Resume (.pdf)" : "No Resume Uploaded"}
-                    </Button>
+                    {contractor.resumeUrl ? (
+                      <Button
+                        className="w-full h-14 rounded-xl text-[15px] font-bold gap-2 border-2 text-slate-700 hover:text-slate-900 hover:bg-slate-50 bg-white transition-all"
+                        onClick={() => setIsResumeOpen(true)}
+                      >
+                        <FileText size={18} className="text-blue-500" />
+                        View Full Resume (.pdf)
+                      </Button>
+                    ) : isOwner ? (
+                      <Link href={`/dashboard/edit-contractor/${contractor.id}`} className="block">
+                        <Button
+                          className="w-full h-14 rounded-xl text-[15px] font-bold gap-2 border-2 border-dashed border-primary/30 text-primary hover:bg-primary/5 bg-white transition-all"
+                        >
+                          <FileText size={18} />
+                          Upload Resume
+                        </Button>
+                      </Link>
+                    ) : (
+                      <Button
+                        className="w-full h-14 rounded-xl text-[15px] font-bold gap-2 border-2 text-slate-400 bg-slate-50 cursor-not-allowed"
+                        disabled
+                      >
+                        <FileText size={18} />
+                        No Resume Available
+                      </Button>
+                    )}
                   </div>
 
                   {/* Quick Info summary at bottom of card */}
@@ -389,7 +421,7 @@ export default function ContractorProfilePage() {
                       </div>
                     </div>
 
-                    {user?.role === "vendor" && (
+                    {isVendorMode && (
                       <>
                         <div className="w-full h-px bg-slate-100" />
                         <div className="flex justify-between items-center text-sm pt-1">

@@ -1,6 +1,10 @@
 {
   "name": "crewly-monorepo",
   "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",

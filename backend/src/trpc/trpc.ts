@@ -18,12 +18,29 @@ export type Context = Awaited<ReturnType<typeof createContext>>;
 const t = initTRPC.context<Context>().create();
 
 // Middleware to extract authenticated user from JWT
+// Reads from httpOnly cookie first, then falls back to Authorization header
 const isAuthed = t.middleware(({ ctx, next }) => {
-  const authHeader = ctx.req.headers.authorization;
-  if (!authHeader?.startsWith('Bearer ')) {
+  let token: string | undefined;
+
+  // 1. Try httpOnly cookie (secure approach)
+  const cookieHeader = ctx.req.headers.cookie;
+  if (cookieHeader) {
+    const match = cookieHeader.match(/crewly_session=([^;]+)/);
+    if (match) token = match[1];
+  }
+
+  // 2. Fallback to Authorization header (backward compat)
+  if (!token) {
+    const authHeader = ctx.req.headers.authorization;
+    if (authHeader?.startsWith('Bearer ')) {
+      token = authHeader.slice(7);
+    }
+  }
+
+  if (!token) {
     throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Not authenticated' });
   }
-  const token = authHeader.slice(7);
+
   try {
     const decoded = jwt.verify(token, JWT_SECRET) as {
       userId: number;

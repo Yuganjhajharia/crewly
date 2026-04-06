@@ -12,6 +12,12 @@ export const transporter = nodemailer.createTransport({
   },
 });
 
+// Warn on startup if SMTP is not configured for real email delivery
+if (!process.env.SMTP_USER || process.env.SMTP_USER === 'ethereal.user@ethereal.email') {
+  console.warn('\n⚠️  [EMAIL] No real SMTP provider configured. All emails will be silently skipped.');
+  console.warn('   Set SMTP_HOST, SMTP_USER, SMTP_PASS, and FROM_EMAIL in your .env file.\n');
+}
+
 export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
   try {
     // If no real SMTP user is configured, DO NOT attempt to send email even in production, 

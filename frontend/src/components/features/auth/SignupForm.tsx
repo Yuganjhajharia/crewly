@@ -16,10 +16,11 @@ import {
   Eye,
   EyeOff
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc/client";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/store/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { SignupStepIndicator } from "./SignupStepIndicator";
 
@@ -35,6 +36,14 @@ export function SignupForm() {
   const [error, setError] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
+  const { user: currentUser } = useAuth();
+
+  // Redirect already-authenticated users to dashboard
+  useEffect(() => {
+    if (currentUser) {
+      router.push("/dashboard");
+    }
+  }, [currentUser, router]);
 
   const totalSteps = 3;
 

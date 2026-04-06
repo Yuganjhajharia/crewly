@@ -1,5 +1,8 @@
-﻿# Environment
+# Environment
 .env
+.env.local
+.env.production
+.env*.local
 
 # Build output
 dist/

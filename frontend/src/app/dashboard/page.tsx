@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { trpc } from "@/lib/trpc/client";
 import Link from "next/link";
+import React, { useState } from 'react';
 import {
   Users,
   UserCheck,
@@ -29,7 +30,7 @@ import { useAuth } from "@/store/AuthContext";
 
 export default function DashboardPage() {
   const { user, activeRole } = useAuth();
-  const { data: myBookings = [], isLoading: loadingBookings } =
+  const { data: myBookings = [], isLoading: loadingBookings, isError, refetch } =
     trpc.bookings.getMine.useQuery();
 
   if (loadingBookings) {
@@ -37,6 +38,27 @@ export default function DashboardPage() {
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
         <Loader2 className="animate-spin text-primary mb-4" size={32} />
         <p className="text-text-secondary font-medium animate-pulse">Loading your dashboard...</p>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
+        <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-6">
+          <Activity size={32} />
+        </div>
+        <h2 className="text-2xl font-bold text-text-primary mb-2">Connection Issues</h2>
+        <p className="text-text-secondary max-w-md mb-8">
+          We're having trouble connecting to the server. This could be due to a slow network or a temporary database timeout.
+        </p>
+        <Button 
+          onClick={() => refetch()} 
+          className="gap-2 px-8 h-12 rounded-full shadow-lg hover:shadow-xl transition-all"
+        >
+          <TrendingUp size={18} className="rotate-90" />
+          Retry Connection
+        </Button>
       </div>
     );
   }
@@ -212,7 +234,7 @@ function VendorDashboard({ bookings, user }: { bookings: any[], user: any }) {
             <div className="p-0">
               {vendorBookings.length > 0 ? (
                 <div className="divide-y divide-border/50">
-                  {vendorBookings.filter(b => b.status === "pending").slice(0, 3).map((booking) => (
+                  {vendorBookings.filter(b => b.status === "pending" || b.extensionStatus === "pending").slice(0, 3).map((booking) => (
                     <BookingRow key={booking.id} booking={booking} highlight={true} />
                   ))}
                   {vendorBookings.filter(b => b.status !== "pending").slice(0, 5 - pendingBookings.length).map((booking) => (
@@ -689,7 +711,7 @@ function ClientDashboard({ bookings, user }: { bookings: any[], user?: any }) {
               {clientBookings.length > 0 ? (
                   <div className="divide-y divide-border/50">
                     {clientBookings.slice(0, 5).map((booking) => (
-                    <BookingRow key={booking.id} booking={booking} highlight={booking.status === "pending"} />
+                    <BookingRow key={booking.id} booking={booking} highlight={booking.status === "pending" || booking.extensionStatus === "pending"} />
                   ))}
                 </div>
               ) : (
@@ -788,11 +810,13 @@ function BookingRow({ booking, highlight = false }: { booking: any, highlight?: 
       : "hover:bg-bg-section/70 border-l-4 border-transparent"
       }`}>
       <div className="flex items-start gap-4 flex-1">
-        <div className={`p-3 rounded-xl flex items-center justify-center shrink-0 ${booking.status === 'pending' ? 'bg-callout/10 text-callout' :
+        <div className={`p-3 rounded-xl flex items-center justify-center shrink-0 ${
+          booking.status === 'pending' ? 'bg-callout/10 text-callout' :
+          booking.extensionStatus === 'pending' ? 'bg-amber-500/10 text-amber-600' :
           booking.status === 'confirmed' ? 'bg-success/10 text-success' :
-            booking.status === 'completed' ? 'bg-primary/10 text-primary' :
-              'bg-border text-text-muted'
-          }`}>
+          booking.status === 'completed' ? 'bg-primary/10 text-primary' :
+          'bg-border text-text-muted'
+        }`}>
           <Briefcase size={20} />
         </div>
 
@@ -802,6 +826,11 @@ function BookingRow({ booking, highlight = false }: { booking: any, highlight?: 
             <Badge variant={booking.status as any} className="text-xs px-2 py-0 border leading-tight uppercase font-bold tracking-wider">
               {booking.status}
             </Badge>
+            {booking.extensionStatus === 'pending' && (
+              <Badge className="bg-amber-500 text-white text-[10px] px-1.5 py-0 border-none leading-tight uppercase font-black tracking-tighter animate-pulse ring-2 ring-amber-500/20">
+                Extension Pending
+              </Badge>
+            )}
           </div>
 
           <div className="flex items-center gap-4 mt-2 text-xs font-medium text-text-secondary">
@@ -818,19 +847,136 @@ function BookingRow({ booking, highlight = false }: { booking: any, highlight?: 
         </div>
       </div>
 
-      <div className="text-right flex flex-col items-end gap-3 ml-4">
-        {booking.status === 'pending' && highlight && (
-          <div className="flex items-center gap-1.5 text-xs font-bold text-callout bg-callout/10 px-2 py-1 rounded w-fit animate-pulse">
-            <span className="w-1.5 h-1.5 rounded-full bg-callout"></span>
-            Action Required
-          </div>
-        )}
-        <p className="text-xs font-medium text-text-muted">
-          Requested {formatDate(booking.createdAt)}
-        </p>
+      <div className="text-right flex flex-col items-end gap-3 ml-4 h-full justify-between py-1">
+        <div className="flex flex-col items-end gap-2">
+          {booking.status === 'pending' && highlight && (
+            <div className="flex items-center gap-1.5 text-xs font-bold text-callout bg-callout/10 px-2 py-1 rounded w-fit animate-pulse">
+              <span className="w-1.5 h-1.5 rounded-full bg-callout"></span>
+              Action Required
+            </div>
+          )}
+          
+          <p className="text-xs font-medium text-text-muted">
+            Requested {formatDate(booking.createdAt)}
+          </p>
+        </div>
+
+        {/* Extension Actions */}
+        <ExtensionActions booking={booking} />
       </div>
     </div>
   );
+}
+
+function ExtensionActions({ booking }: { booking: any }) {
+  const { user } = useAuth();
+  const utils = trpc.useUtils();
+  const isClient = booking.clientId === user?.id;
+  const isVendor = !isClient;
+  const [isExtending, setIsExtending] = useState(false);
+  const [newEndDate, setNewEndDate] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const requestExtension = trpc.bookings.requestExtension.useMutation({
+    onSuccess: () => {
+      utils.bookings.getMine.invalidate();
+      setIsExtending(false);
+    }
+  });
+
+  const handleExtension = trpc.bookings.handleExtension.useMutation({
+    onSuccess: () => utils.bookings.getMine.invalidate(),
+  });
+
+  // 1. Client Action: Request Extension
+  if (isClient && booking.status === 'confirmed' && booking.extensionStatus !== 'pending') {
+    return (
+      <>
+        <Button 
+          variant="secondary" 
+          size="sm" 
+          className="h-8 text-xs font-bold gap-2 border-primary/20 hover:border-primary/50 text-primary hover:bg-primary/5 transition-all"
+          onClick={() => setIsExtending(true)}
+        >
+          <Clock size={14} /> Extend Contract
+        </Button>
+
+        {isExtending && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-300">
+            <Card className="w-full max-w-md p-6 overflow-hidden relative shadow-2xl border-white/20 bg-white/95 backdrop-blur-xl">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 bg-primary/10 text-primary rounded-xl flex items-center justify-center">
+                  <CalendarIcon size={20} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-text-primary">Extend Contract</h3>
+                  <p className="text-xs text-text-secondary">Propose a new end date for {booking.contractorName}</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider mb-1.5 block">Project End Date</label>
+                  <input 
+                    type="date" 
+                    className="w-full flex h-11 rounded-xl border border-input bg-transparent px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all font-medium"
+                    min={new Date(booking.endDate).toISOString().split('T')[0]}
+                    value={newEndDate}
+                    onChange={(e) => setNewEndDate(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider mb-1.5 block">Notes (Optional)</label>
+                  <textarea 
+                    className="w-full min-h-[80px] rounded-xl border border-input bg-transparent px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all placeholder:text-text-muted"
+                    placeholder="Briefly explain the reason for extension..."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-3 mt-8">
+                <Button variant="ghost" className="flex-1 rounded-xl" onClick={() => setIsExtending(false)}>Cancel</Button>
+                <Button 
+                  className="flex-1 rounded-xl shadow-md"
+                  disabled={!newEndDate || requestExtension.status === 'pending'}
+                  onClick={() => requestExtension.mutate({ bookingId: booking.id, newEndDate, notes })}
+                >
+                  {requestExtension.status === 'pending' ? <Loader2 size={16} className="animate-spin" /> : "Request Extension"}
+                </Button>
+              </div>
+            </Card>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  // 2. Vendor Action: Handle Request
+  if (isVendor && booking.extensionStatus === 'pending') {
+    return (
+      <div className="flex items-center gap-2">
+        <Button 
+          variant="secondary" 
+          size="sm" 
+          className="h-8 text-xs font-bold border-border/50 hover:bg-bg-section/70"
+          onClick={() => handleExtension.mutate({ bookingId: booking.id, action: 'reject' })}
+        >
+          Reject
+        </Button>
+        <Button 
+          size="sm" 
+          className="h-8 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm"
+          onClick={() => handleExtension.mutate({ bookingId: booking.id, action: 'approve' })}
+        >
+          Approve Extension
+        </Button>
+      </div>
+    );
+  }
+
+  return null;
 }
 
 function CalendarIcon({ size, className }: { size: number, className?: string }) {

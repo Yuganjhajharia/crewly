@@ -58,19 +58,39 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, activeRole, setActiveRole, logout } = useAuth();
+  const { user, activeRole, setActiveRole, logout, isLoading } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const navItems = activeRole === "vendor" ? vendorNav : clientNav;
+  // Global auth guard — redirect unauthenticated users to login
+  useEffect(() => {
+    if (!isLoading && !user) {
+      router.push("/login");
+    }
+  }, [isLoading, user, router]);
 
+  // Hook must be called unconditionally (before any early return) per Rules of Hooks
   const { data: notifications = [] } = trpc.notifications.getMine.useQuery(undefined, {
     enabled: !!user,
   });
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  // Show a loading state while auth is being determined
+  if (isLoading || !user) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-bg-main">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <span className="text-sm text-text-secondary font-medium">Loading...</span>
+        </div>
+      </div>
+    );
+  }
+
+  const navItems = activeRole === "vendor" ? vendorNav : clientNav;
     const handleRoleSwitch = (role: "vendor" | "client") => {
       if (role !== activeRole) {
         setActiveRole(role);

@@ -88,6 +88,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem('crewly_token');
     localStorage.removeItem('crewly_user');
     localStorage.removeItem('crewly_active_role');
+    
+    // Also clear the httpOnly session cookie via backend
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+    const baseUrl = apiUrl.replace(/\/trpc\/?$/, '');
+    fetch(`${baseUrl}/trpc/auth.logout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    }).catch(() => {}); // fire-and-forget
   }, []);
 
   return (

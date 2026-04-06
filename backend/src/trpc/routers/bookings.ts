@@ -20,6 +20,9 @@ const bookingSelectFields = {
   negotiatedRateType: bookings.negotiatedRateType,
   counterOfferRate: bookings.counterOfferRate,
   negotiationNote: bookings.negotiationNote,
+  requestedEndDate: bookings.requestedEndDate,
+  extensionNotes: bookings.extensionNotes,
+  extensionStatus: bookings.extensionStatus,
   createdAt: bookings.createdAt,
   contractorName: contractors.name,
   contractorTrade: contractors.trade,
@@ -29,82 +32,35 @@ const bookingSelectFields = {
   contractorDayRate: contractors.dayRate,
   contractorLocation: contractors.location,
   contractorExperience: contractors.experienceYears,
-  contractorRelevantExperience: contractors.relevantExperience,    contractorVendorId: contractors.vendorId,  clientCompany: users.companyName,
+  contractorRelevantExperience: contractors.relevantExperience,
+  contractorVendorId: contractors.vendorId,
+  clientCompany: users.companyName,
   clientEmail: users.email,
 } as const;
 
 export const bookingsRouter = router({
   // Get all bookings where user is client OR owns the contractor
   // Includes contractor name and client company for display
+  // NOTE: Housekeeping (auto-completing expired bookings) now runs as a
+  // server-level cron job in index.ts, not here inside the request handler.
   getMine: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.user.userId;
 
-    // Auto mark expired confirmed projects as completed and trigger related workflows
-    try {
-      const pastDate = new Date();
-      pastDate.setHours(0, 0, 0, 0);
-
-      const expiredBookings = await db
-        .select()
+    // Main Query Logic (Sequential execution begins here)
+    const [clientBookings, myContractors] = await Promise.all([
+      db.select(bookingSelectFields)
         .from(bookings)
-        .where(
-          and(
-            eq(bookings.status, 'confirmed'),
-            lt(bookings.endDate, pastDate)
-          )
-        );
-
-      if (expiredBookings.length > 0) {
-        // 1. Mark bookings as completed
-        await db.update(bookings)
-          .set({ status: 'completed' })
-          .where(inArray(bookings.id, expiredBookings.map(b => b.id)));
-
-        // 2. Automatically make the contractors available again
-        await db.update(contractors)
-          .set({ isAvailable: true, availabilityType: 'immediate' })
-          .where(inArray(contractors.id, expiredBookings.map(b => b.contractorId)));
-
-        // 3. Notify the clients that the project was auto-completed
-        for (const b of expiredBookings) {
-          await db.insert(notifications).values({
-            userId: b.clientId,
-            type: 'status_change',
-            message: `Your booking has been automatically marked as completed.`,
-            relatedBookingId: b.id,
-          });
-
-          const [cli] = await db.select().from(users).where(eq(users.id, b.clientId));
-          if (cli?.email) {
-            await sendEmail({
-              to: cli.email,
-              subject: 'Booking Automatically Completed',
-              html: `<p>Your booking has been automatically marked as completed because the end date has passed.</p>`
-            });
-          }
-        }
-      }
-    } catch (e) {
-      console.error("Failed to auto-update expired projects", e);
-    }
-
-    // Get bookings where user is the client
-    const clientBookings = await db
-      .select(bookingSelectFields)
-      .from(bookings)
-      .leftJoin(contractors, eq(bookings.contractorId, contractors.id))
-      .leftJoin(users, eq(bookings.clientId, users.id))
-      .where(eq(bookings.clientId, userId));
-
-    // Get bookings for contractors owned by this user (vendor side)
-    const myContractors = await db
-      .select({ id: contractors.id })
-      .from(contractors)
-      .where(eq(contractors.vendorId, userId));
+        .leftJoin(contractors, eq(bookings.contractorId, contractors.id))
+        .leftJoin(users, eq(bookings.clientId, users.id))
+        .where(eq(bookings.clientId, userId)),
+      db.select({ id: contractors.id })
+        .from(contractors)
+        .where(eq(contractors.vendorId, userId))
+    ]);
 
     const contractorIds = myContractors.map((c) => c.id);
 
-    let vendorBookings: typeof clientBookings = [];
+    let vendorBookings: any[] = [];
     if (contractorIds.length > 0) {
       vendorBookings = await db
         .select(bookingSelectFields)
@@ -114,7 +70,6 @@ export const bookingsRouter = router({
         .where(inArray(bookings.contractorId, contractorIds));
     }
 
-    // Deduplicate (a user could be both client and vendor)
     const allBookings = [...clientBookings, ...vendorBookings];
     const seen = new Set<number>();
     return allBookings.filter((b) => {
@@ -392,5 +347,119 @@ export const bookingsRouter = router({
         .returning();
 
       return updated;
+    }),
+
+  // Client requests an extension for an existing confirmed booking
+  requestExtension: protectedProcedure
+    .input(z.object({
+      bookingId: z.number(),
+      newEndDate: z.string(), // ISO date
+      notes: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const [booking] = await db
+        .select()
+        .from(bookings)
+        .where(and(eq(bookings.id, input.bookingId), eq(bookings.clientId, ctx.user.userId)));
+
+      if (!booking) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Booking not found' });
+      }
+
+      if (booking.status !== 'confirmed') {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Only confirmed bookings can be extended' });
+      }
+
+      const [updated] = await db
+        .update(bookings)
+        .set({
+          requestedEndDate: new Date(input.newEndDate),
+          extensionNotes: input.notes || null,
+          extensionStatus: 'pending',
+        })
+        .where(eq(bookings.id, input.bookingId))
+        .returning();
+
+      // Notify Vendor (who owns the contractor)
+      const [contractor] = await db.select().from(contractors).where(eq(contractors.id, booking.contractorId));
+      if (contractor) {
+        await db.insert(notifications).values({
+          userId: contractor.vendorId,
+          type: 'status_change',
+          message: `${ctx.user.companyName} has requested a contract extension for ${contractor.name} until ${new Date(input.newEndDate).toLocaleDateString()}.`,
+          relatedBookingId: booking.id,
+        });
+
+        const [vend] = await db.select().from(users).where(eq(users.id, contractor.vendorId));
+        if (vend?.email) {
+          await sendEmail({
+            to: vend.email,
+            subject: 'Contract Extension Request',
+            html: `<p>${ctx.user.companyName} has requested to extend the contract for <b>${contractor.name}</b>.</p>
+                   <p><b>New End Date:</b> ${new Date(input.newEndDate).toLocaleDateString()}</p>
+                   <p>Please log in to review and approve this extension.</p>`
+          });
+        }
+      }
+
+      return updated;
+    }),
+
+  // Vendor approves or rejects an extension
+  handleExtension: protectedProcedure
+    .input(z.object({
+      bookingId: z.number(),
+      action: z.enum(['approve', 'reject']),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const [booking] = await db.select().from(bookings).where(eq(bookings.id, input.bookingId));
+      if (!booking) throw new TRPCError({ code: 'NOT_FOUND', message: 'Booking not found' });
+
+      // Verify vendor ownership
+      const [contractor] = await db.select().from(contractors).where(eq(contractors.id, booking.contractorId));
+      if (!contractor || contractor.vendorId !== ctx.user.userId) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Unauthorized' });
+      }
+
+      if (input.action === 'approve') {
+        if (!booking.requestedEndDate) throw new TRPCError({ code: 'BAD_REQUEST', message: 'No extension requested' });
+
+        const [updated] = await db.update(bookings)
+          .set({
+            endDate: booking.requestedEndDate,
+            requestedEndDate: null,
+            extensionStatus: 'approved',
+          })
+          .where(eq(bookings.id, input.bookingId))
+          .returning();
+
+        // Notify Client
+        await db.insert(notifications).values({
+          userId: booking.clientId,
+          type: 'booking_accepted',
+          message: `Your extension request for ${contractor.name} has been approved. The new end date is ${updated?.endDate?.toLocaleDateString()}.`,
+          relatedBookingId: booking.id,
+        });
+
+        return updated;
+      } else {
+        const [updated] = await db.update(bookings)
+          .set({
+            requestedEndDate: null,
+            extensionStatus: 'rejected',
+          })
+          .where(eq(bookings.id, input.bookingId))
+          .returning();
+
+          // Notify Client
+          await db.insert(notifications).values({
+            userId: booking.clientId,
+            type: 'booking_declined',
+            message: `Your extension request for ${contractor.name} was not accepted at this time.`,
+            relatedBookingId: booking.id,
+          });
+
+        return updated;
+      }
     }),
 });

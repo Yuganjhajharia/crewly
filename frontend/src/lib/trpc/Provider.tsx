@@ -20,8 +20,15 @@ export function TRPCProvider({ children }: { children: React.ReactNode }) {
               : 'http://localhost:4000/trpc'; // fallback for local dev only
             return trpcUrl;
           })(),
+          // Send httpOnly cookies with every request
+          fetch(url, options) {
+            return fetch(url, {
+              ...options,
+              credentials: 'include',
+            });
+          },
           headers() {
-
+            // Keep Authorization header as fallback during transition
             const token = typeof window !== 'undefined' ? localStorage.getItem('crewly_token') : null;
             return token ? { authorization: `Bearer ${token}` } : {};
           },
