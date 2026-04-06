@@ -22,6 +22,7 @@ import {
 import { format } from "date-fns";
 import { ProposeBenchModal } from "@/components/modals/ProposeBenchModal";
 import { SKILLS, LOCATIONS } from "@/constants";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export default function OpportunitiesPage() {
     const [filters, setFilters] = useState({
@@ -114,18 +115,23 @@ export default function OpportunitiesPage() {
                     <Loader2 size={32} className="animate-spin text-primary" />
                 </div>
             ) : !requirements?.length ? (
-                <Card className="flex flex-col items-center justify-center p-12 text-center bg-white border border-dashed shadow-sm">
-                    <div className="w-16 h-16 bg-bg-main rounded-full flex items-center justify-center mb-4">
-                        <Compass size={28} className="text-text-muted" />
-                    </div>
-                    <h3 className="text-lg font-bold text-text-primary mb-2">No opportunities found</h3>
-                    <p className="text-text-secondary mb-6 max-w-sm">
-                        There are no active requirements matching your current filters.
-                    </p>
-                    <Button variant="secondary" onClick={() => { setFilters({ skill: "", workMode: "all", location: "" }); setDebouncedSkill(""); }}>
-                        Clear Filters
-                    </Button>
-                </Card>
+                <div className="bg-white rounded-2xl shadow-sm border border-border mt-6">
+                    <EmptyState
+                        title="No opportunities found"
+                        description="There are no active requirements matching your current filters. Try adjusting your search criteria."
+                        imageSrc="/illustrations/empty-opportunities.png"
+                        primaryAction={{
+                            label: "Update Your Bench",
+                            onClick: () => window.location.href = '/dashboard/bench',
+                        }}
+                        secondaryAction={
+                            (filters.skill || filters.workMode !== "all" || filters.location) ? {
+                                label: "Clear Filters",
+                                onClick: () => { setFilters({ skill: "", workMode: "all", location: "" }); setDebouncedSkill(""); }
+                            } : undefined
+                        }
+                    />
+                </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {requirements.map((req) => {

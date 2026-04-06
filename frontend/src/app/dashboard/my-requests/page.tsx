@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export default function MyRequestsPage() {
   const { data: allBookings = [], isLoading } = trpc.bookings.getMine.useQuery();
@@ -357,11 +358,15 @@ export default function MyRequestsPage() {
             </div>
           </Card>
         ) : (
-          <div className="text-center py-12 bg-bg-section/30 rounded-2xl border border-dashed border-border">
-            <FileText size={40} className="mx-auto text-border mb-4" />
-            <p className="text-text-primary font-bold">No history found</p>
-            <p className="text-sm text-text-secondary mt-1">Adjust your filters to see more results.</p>
-          </div>
+          <EmptyState
+            title="No history found"
+            description="You haven't made any resource requests yet. Browse the network to find talent for your next project."
+            imageSrc="/illustrations/empty-requests.png"
+            primaryAction={{
+              label: "Browse Resources",
+              onClick: () => window.location.href = '/dashboard/browse',
+            }}
+          />
         )}
       </div>
     </div>

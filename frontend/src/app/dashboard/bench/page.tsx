@@ -15,6 +15,7 @@ import {
 import { useState, useMemo, useRef } from "react";
 import { trpc } from "@/lib/trpc/client";
 import ExcelJS from "exceljs";
+import { EmptyState } from "@/components/ui/empty-state";
 import { TRADES, SKILLS, LOCATIONS, RATE_TYPES, LOCATION_PREFERENCES, AVAILABILITY_TYPES } from "@/constants";
 
 const RATE_LABELS: Record<string, string> = {
@@ -566,31 +567,23 @@ export default function BenchPage() {
 
       {/* Empty State */}
       {filtered.length === 0 && (
-        <Card className="flex flex-col items-center justify-center p-16 text-center border-dashed border-2 bg-transparent shadow-none">
-          <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center mb-6 relative">
-            <Users size={40} className="text-primary" />
-            <div className="absolute top-0 right-0 w-8 h-8 bg-white rounded-full flex items-center justify-center border border-border shadow-sm">
-              <Search size={14} className="text-text-muted" />
-            </div>
-          </div>
-          <h3 className="text-2xl font-bold text-text-primary mb-2">
-            {contractors.length === 0 ? "Your bench is empty" : "No matches found"}
-          </h3>
-          <p className="text-text-secondary max-w-md mb-8 text-lg">
-            {contractors.length === 0
+        <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-border mt-6">
+          <EmptyState
+            title={contractors.length === 0 ? "Your bench is empty" : "No matches found"}
+            description={contractors.length === 0
               ? "Start building your agency's roster by onboarding your first contractor."
               : `We couldn't find any contractors matching "${search}". Try adjusting your filters.`}
-          </p>
-          {contractors.length === 0 ? (
-            <Link href="/dashboard/add-contractor">
-              <Button className="h-12 px-8 text-base shadow-md">Onboard Your First Resource</Button>
-            </Link>
-          ) : (
-            <Button variant="secondary" onClick={() => { setSearch(""); setStatusFilter("all"); setSelectedTrade("all"); setSelectedLocation("all"); }} className="h-12 px-8">
-              Clear Filters
-            </Button>
-          )}
-        </Card>
+            imageSrc="/illustrations/empty-bench.png"
+            primaryAction={contractors.length === 0 ? {
+              label: "Onboard Your First Resource",
+              onClick: () => window.location.href = '/dashboard/add-contractor',
+            } : undefined}
+            secondaryAction={contractors.length !== 0 ? {
+              label: "Clear Filters",
+              onClick: () => { setSearch(""); setStatusFilter("all"); setSelectedTrade("all"); setSelectedLocation("all"); }
+            } : undefined}
+          />
+        </div>
       )}
 
       {/* Grid View */}
