@@ -1,12 +1,21 @@
 import { createRouteHandler } from "uploadthing/next";
 import { ourFileRouter } from "./core";
 
-// Diagnostic log (visible in Vercel Logs, not the browser)
-console.log("UploadThing API Initialization - Token is", 
-  process.env.UPLOADTHING_TOKEN ? "PRESENT" : "MISSING from environment"
-);
+// Robust Diagnostic Logging
+const hasSecret = !!process.env.UPLOADTHING_SECRET;
+const hasAppId = !!process.env.UPLOADTHING_APP_ID;
+
+console.log("UploadThing API - Auth Status:", {
+  secret: hasSecret ? "PRESENT" : "MISSING",
+  appId: hasAppId ? "PRESENT" : "MISSING",
+  token: process.env.UPLOADTHING_TOKEN ? "PRESENT" : "MISSING"
+});
 
 // Export routes for Next App Router
 export const { GET, POST } = createRouteHandler({
   router: ourFileRouter,
+  // Explicitly passing config to ensure no environment variance
+  config: {
+    token: process.env.UPLOADTHING_TOKEN,
+  }
 });
