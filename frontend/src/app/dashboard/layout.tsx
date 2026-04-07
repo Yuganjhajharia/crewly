@@ -72,13 +72,14 @@ function DashboardInner({ children }: { children: React.ReactNode }) {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Global auth guard — redirect unauthenticated users to login
   useEffect(() => {
-    if (!isLoading && !user) {
+    if (!isLoading && !user && !isLoggingOut) {
       router.push("/login");
     }
-  }, [isLoading, user, router]);
+  }, [isLoading, user, router, isLoggingOut]);
 
   // Hook must be called unconditionally (before any early return) per Rules of Hooks
   const { data: notifications = [] } = trpc.notifications.getMine.useQuery(undefined, {
@@ -113,6 +114,7 @@ function DashboardInner({ children }: { children: React.ReactNode }) {
   };
 
   const confirmLogout = () => {
+    setIsLoggingOut(true);
     logout();
     router.push("/");
   };

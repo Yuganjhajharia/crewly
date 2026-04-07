@@ -21,10 +21,9 @@ export function Header() {
   const { scrollY } = useScroll();
   
   // Navbar starts hidden and reveals as we scroll through the intro section
-  // 0 to 800px is a good threshold for the dark->light transition to be substantial
-  // We'll start revealing at 400px and be fully visible by 1000px
-  const opacity = useTransform(scrollY, [400, 1000], [0, 1]);
-  const y = useTransform(scrollY, [400, 1000], [-20, 0]);
+  // Adjusted thresholds to match the new 180vh IntroAnimationSection height
+  const opacity = useTransform(scrollY, [300, 800], [0, 1]);
+  const y = useTransform(scrollY, [300, 800], [-20, 0]);
 
   return (
     <motion.header 
