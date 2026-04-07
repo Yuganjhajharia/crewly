@@ -1,9 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { UploadCloud, File as FileIcon, X, CheckCircle, AlertCircle } from "lucide-react";
-import { UploadDropzone } from "@uploadthing/react";
-import type { OurFileRouter } from "@/app/api/uploadthing/core";
+import React, { useState, useRef } from "react";
+import { UploadCloud, File as FileIcon, X, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface FileUploadProps {
@@ -17,18 +15,86 @@ interface FileUploadProps {
 
 export function FileUpload({
   onUpload,
-  label = "Upload Resume (PDF, DOC, DOCX)",
+  label = "Upload Resume (PDF, DOCX)",
   required = false,
   value
 }: FileUploadProps) {
   const [fileUrl, setFileUrl] = useState<string | null>(value || null);
   const [error, setError] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     if (value !== undefined) {
       setFileUrl(value || null);
     }
   }, [value]);
+
+  const handleFileChange = async (file: File) => {
+    // Basic validation
+    const allowedTypes = [
+      'application/pdf', 
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/msword'
+    ];
+    
+    if (!allowedTypes.includes(file.type) && !file.name.endsWith('.docx') && !file.name.endsWith('.doc')) {
+      setError("Please upload a PDF or Word document (.doc, .docx)");
+      return;
+    }
+
+    const maxSize = 8 * 1024 * 1024; // 8MB
+    if (file.size > maxSize) {
+      setError("File size must be less than 8MB");
+      return;
+    }
+
+    setError(null);
+    setIsUploading(true);
+
+    try {
+      const response = await fetch(
+        `/api/upload?filename=${encodeURIComponent(file.name)}`,
+        {
+          method: 'POST',
+          body: file,
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Upload failed. Please check your connection.');
+      }
+
+      const blob = await response.json();
+      setFileUrl(blob.url);
+      onUpload(blob.url);
+    } catch (err: any) {
+      console.error("Vercel Blob Error:", err);
+      setError(err.message || "Failed to upload file. Please try again.");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const onDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileChange(e.dataTransfer.files[0]);
+    }
+  };
 
   if (fileUrl) {
     return (
@@ -65,24 +131,46 @@ export function FileUpload({
         </span>
       </div>
 
-      <div className={cn(
-        "relative rounded-xl border-2 overflow-hidden transition-all duration-200 bg-gray-50 border-gray-200"
-      )}>
-        <UploadDropzone<OurFileRouter, "resumeUploader">
-          endpoint="resumeUploader"
-          className="border-none py-8 ut-label:text-blue-600 ut-allowed-content:text-gray-500 ut-button:bg-blue-600 ut-button:text-white ut-button:font-semibold ut-button:px-6 ut-button:py-2.5 ut-button:rounded-lg ut-button:hover:bg-blue-700 ut-button:transition-all ut-button:ut-readying:bg-blue-600/50 ut-button:ut-uploading:bg-blue-600/50"
-          onClientUploadComplete={(res) => {
-            if (res?.[0]) {
-              setFileUrl(res[0].url);
-              onUpload(res[0].url);
-              setError(null);
-            }
-          }}
-          onUploadError={(error: Error) => {
-            console.error("UploadThing Error:", error);
-            setError(error.message || "Failed to upload file. Please check your connection and try again.");
+      <div 
+        onDragEnter={onDrag}
+        onDragLeave={onDrag}
+        onDragOver={onDrag}
+        onDrop={onDrop}
+        className={cn(
+          "relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 transition-all duration-200 cursor-pointer",
+          dragActive ? "border-blue-500 bg-blue-50" : "border-gray-200 bg-gray-50 hover:border-gray-300",
+          isUploading && "pointer-events-none opacity-60"
+        )}
+        onClick={() => fileInputRef.current?.click()}
+      >
+        <input 
+          ref={fileInputRef}
+          type="file" 
+          className="hidden" 
+          accept=".pdf,.doc,.docx"
+          onChange={(e) => {
+            if (e.target.files?.[0]) handleFileChange(e.target.files[0]);
           }}
         />
+
+        {isUploading ? (
+          <div className="flex flex-col items-center gap-2">
+            <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
+            <p className="text-sm font-medium text-gray-600">Uploading your resume...</p>
+          </div>
+        ) : (
+          <>
+            <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center mb-4">
+              <UploadCloud className="w-6 h-6 text-blue-600" />
+            </div>
+            <p className="text-sm font-semibold text-gray-900 mb-1">
+              Click to upload or drag and drop
+            </p>
+            <p className="text-xs text-gray-500">
+              PDF, DOC, DOCX up to 8MB
+            </p>
+          </>
+        )}
       </div>
 
       {error ? (
@@ -90,12 +178,7 @@ export function FileUpload({
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <p>{error}</p>
         </div>
-      ) : (
-        <p className="mt-2 text-xs flex items-center justify-between text-gray-500">
-          <span>Supported: PDF, DOC, DOCX</span>
-          <span>Max size: 8MB</span>
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }
