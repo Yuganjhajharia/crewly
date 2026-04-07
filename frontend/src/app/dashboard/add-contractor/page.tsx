@@ -215,23 +215,31 @@ export default function AddContractorPage() {
       return setError("Please provide a short bio to complete the profile.");
     }
 
+    // Sanitize numeric inputs before mutation
+    const exp = parseInt(formData.experienceYears) || 0;
+    const relExp = parseInt(formData.relevantExperience);
+    const amount = parseInt(formData.rateAmount) || 0;
+    const hourly = parseInt(formData.hourlyRate);
+    const daily = parseInt(formData.dailyRate);
+    const monthly = parseInt(formData.monthlyRate);
+
     createContractor.mutate({
       name: formData.name,
       trade: formData.trade,
       primarySkill: formData.primarySkill,
       secondarySkills: formData.secondarySkills,
-      experienceYears: parseInt(formData.experienceYears),
-      relevantExperience: parseInt(formData.relevantExperience) || undefined,
+      experienceYears: exp,
+      relevantExperience: isNaN(relExp) ? undefined : relExp,
       location: formData.location,
       locationPreference: formData.locationPreference,
       specificLocations: formData.specificLocations,
       rateType: formData.rateType,
-      rateAmount: parseInt(formData.rateAmount),
-      hourlyRate: parseInt(formData.hourlyRate) || undefined,
-      dailyRate: parseInt(formData.dailyRate) || undefined,
-      monthlyRate: parseInt(formData.monthlyRate) || undefined,
+      rateAmount: amount,
+      hourlyRate: isNaN(hourly) ? undefined : hourly,
+      dailyRate: isNaN(daily) ? undefined : daily,
+      monthlyRate: isNaN(monthly) ? undefined : monthly,
       availabilityType: formData.availabilityType,
-      availableFrom: formData.availabilityType === "scheduled" ? formData.availableFrom : undefined,
+      availableFrom: formData.availabilityType === "scheduled" ? (formData.availableFrom || undefined) : undefined,
       bio: formData.bio,
       resumeUrl: formData.resumeUrl,
     });
