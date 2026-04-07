@@ -70,7 +70,7 @@ export function FileUpload({
       )}>
         <UploadDropzone<OurFileRouter, "resumeUploader">
           endpoint="resumeUploader"
-          className="border-none py-8 ut-label:text-blue-600 ut-allowed-content:text-gray-500 ut-button:bg-blue-600 ut-button:ut-readying:bg-blue-600/50 ut-button:ut-uploading:bg-blue-600/50"
+          className="border-none py-8 ut-label:text-blue-600 ut-allowed-content:text-gray-500 ut-button:bg-blue-600 ut-button:text-white ut-button:font-semibold ut-button:px-6 ut-button:py-2.5 ut-button:rounded-lg ut-button:hover:bg-blue-700 ut-button:transition-all ut-button:ut-readying:bg-blue-600/50 ut-button:ut-uploading:bg-blue-600/50"
           onClientUploadComplete={(res) => {
             if (res?.[0]) {
               setFileUrl(res[0].url);
