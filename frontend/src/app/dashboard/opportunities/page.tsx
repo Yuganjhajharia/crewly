@@ -115,23 +115,21 @@ export default function OpportunitiesPage() {
                     <Loader2 size={32} className="animate-spin text-primary" />
                 </div>
             ) : !requirements?.length ? (
-                <div className="bg-white rounded-2xl shadow-sm border border-border mt-6">
-                    <EmptyState
-                        title="No opportunities found"
-                        description="There are no active requirements matching your current filters. Try adjusting your search criteria."
-                        imageSrc="/illustrations/empty-opportunities.png"
-                        primaryAction={{
-                            label: "Update Your Bench",
-                            onClick: () => window.location.href = '/dashboard/bench',
-                        }}
-                        secondaryAction={
-                            (filters.skill || filters.workMode !== "all" || filters.location) ? {
-                                label: "Clear Filters",
-                                onClick: () => { setFilters({ skill: "", workMode: "all", location: "" }); setDebouncedSkill(""); }
-                            } : undefined
-                        }
-                    />
-                </div>
+                <EmptyState
+                    title="No opportunities found"
+                    description="There are no active requirements matching your current filters. Try adjusting your search criteria."
+                    imageSrc="/illustrations/empty-opportunities.png"
+                    primaryAction={{
+                        label: "Update Your Bench",
+                        onClick: () => window.location.href = '/dashboard/bench',
+                    }}
+                    secondaryAction={
+                        (filters.skill || filters.workMode !== "all" || filters.location) ? {
+                            label: "Clear Filters",
+                            onClick: () => { setFilters({ skill: "", workMode: "all", location: "" }); setDebouncedSkill(""); }
+                        } : undefined
+                    }
+                />
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {requirements.map((req) => {

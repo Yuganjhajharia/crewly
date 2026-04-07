@@ -43,7 +43,7 @@ export function EmptyState({
           src={imageSrc}
           alt={imageAlt}
           fill
-          className="object-contain drop-shadow-xl"
+          className="object-contain drop-shadow-xl mix-blend-multiply"
           priority
         />
       </motion.div>

@@ -567,23 +567,21 @@ export default function BenchPage() {
 
       {/* Empty State */}
       {filtered.length === 0 && (
-        <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-border mt-6">
-          <EmptyState
-            title={contractors.length === 0 ? "Your bench is empty" : "No matches found"}
-            description={contractors.length === 0
-              ? "Start building your agency's roster by onboarding your first contractor."
-              : `We couldn't find any contractors matching "${search}". Try adjusting your filters.`}
-            imageSrc="/illustrations/empty-bench.png"
-            primaryAction={contractors.length === 0 ? {
-              label: "Onboard Your First Resource",
-              onClick: () => window.location.href = '/dashboard/add-contractor',
-            } : undefined}
-            secondaryAction={contractors.length !== 0 ? {
-              label: "Clear Filters",
-              onClick: () => { setSearch(""); setStatusFilter("all"); setSelectedTrade("all"); setSelectedLocation("all"); }
-            } : undefined}
-          />
-        </div>
+        <EmptyState
+          title={contractors.length === 0 ? "Your bench is empty" : "No matches found"}
+          description={contractors.length === 0
+            ? "Start building your agency's roster by onboarding your first contractor."
+            : `We couldn't find any contractors matching "${search}". Try adjusting your filters.`}
+          imageSrc="/illustrations/empty-bench.png"
+          primaryAction={contractors.length === 0 ? {
+            label: "Onboard Your First Resource",
+            onClick: () => window.location.href = '/dashboard/add-contractor',
+          } : undefined}
+          secondaryAction={contractors.length !== 0 ? {
+            label: "Clear Filters",
+            onClick: () => { setSearch(""); setStatusFilter("all"); setSelectedTrade("all"); setSelectedLocation("all"); }
+          } : undefined}
+        />
       )}
 
       {/* Grid View */}

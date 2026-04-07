@@ -17,7 +17,7 @@ interface FileUploadProps {
 
 export function FileUpload({
   onUpload,
-  label = "Upload Resume (PDF/DOC)",
+  label = "Upload Resume (PDF, DOC, DOCX)",
   required = false,
   value
 }: FileUploadProps) {
@@ -79,7 +79,8 @@ export function FileUpload({
             }
           }}
           onUploadError={(error: Error) => {
-            setError(error.message);
+            console.error("UploadThing Error:", error);
+            setError(error.message || "Failed to upload file. Please check your connection and try again.");
           }}
         />
       </div>
@@ -92,7 +93,7 @@ export function FileUpload({
       ) : (
         <p className="mt-2 text-xs flex items-center justify-between text-gray-500">
           <span>Supported: PDF, DOC, DOCX</span>
-          <span>Max size: 4MB</span>
+          <span>Max size: 8MB</span>
         </p>
       )}
     </div>

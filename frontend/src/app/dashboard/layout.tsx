@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ import { useAuth } from "@/store/AuthContext";
 import { trpc } from "@/lib/trpc/client";
 import { NotificationTicker } from "@/components/ui/notification-ticker";
 import { OnboardingWizard } from "@/components/modals/OnboardingWizard";
+import { SharedProviders } from "@/components/providers/SharedProviders";
 import {
   LayoutDashboard,
   Users,
@@ -56,6 +57,14 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  return (
+    <SharedProviders>
+      <DashboardInner>{children}</DashboardInner>
+    </SharedProviders>
+  );
+}
+
+function DashboardInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, activeRole, setActiveRole, logout, isLoading } = useAuth();
@@ -370,7 +379,17 @@ export default function DashboardLayout({
 
         {/* Page Content */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 custom-scrollbar w-full relative">
-          {children}
+          <Suspense fallback={
+            <div className="flex flex-col items-center justify-center min-h-[50vh]">
+              <div className="relative">
+                <div className="w-16 h-16 border-4 border-primary/20 rounded-full"></div>
+                <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin absolute top-0 left-0"></div>
+              </div>
+              <p className="text-text-secondary font-medium mt-4 animate-pulse">Loading dashboard...</p>
+            </div>
+          }>
+            {children}
+          </Suspense>
         </main>
       </div>
 

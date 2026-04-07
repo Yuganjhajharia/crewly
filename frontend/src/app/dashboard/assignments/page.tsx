@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { useMemo } from "react";
 
+export const dynamic = "force-dynamic";
+
 export default function AssignmentsPage() {
   const { data: myBookings = [], isLoading: loadingBookings } = trpc.bookings.getMine.useQuery();
   const { data: myContractors = [], isLoading: loadingContractors } = trpc.contractors.getMine.useQuery();
