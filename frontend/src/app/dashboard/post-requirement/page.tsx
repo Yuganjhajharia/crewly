@@ -36,7 +36,7 @@ export default function PostRequirementPage() {
     description: "",
     maxBudget: "",
     budgetRateType: "monthly" as "hourly" | "daily" | "monthly",
-    workMode: "open" as "offshore" | "onsite" | "open",
+    workMode: "both(offshore/onsite)" as "offshore" | "onsite" | "both(offshore/onsite)",
     targetLocation: "",
     tenure: "",
     startDate: "",
@@ -180,7 +180,7 @@ export default function PostRequirementPage() {
               onClick={() => {
                 setFormData({
                   title: "", skillsRequired: [], experienceMin: "", experienceMax: "", description: "",
-                  maxBudget: "", budgetRateType: "monthly", workMode: "open", targetLocation: "",
+                  maxBudget: "", budgetRateType: "monthly", workMode: "both(offshore/onsite)", targetLocation: "",
                   tenure: "", startDate: "", endDate: "", headcount: "1", visibility: "global",
                 });
                 setCurrentStep(1);
@@ -545,7 +545,7 @@ export default function PostRequirementPage() {
                         <p className="text-[10px] font-black uppercase tracking-widest text-text-muted mb-3">Target Profile</p>
                         <ul className="space-y-2 text-sm text-text-secondary">
                           <li className="flex gap-2"><span className="font-bold w-20 text-text-primary">Experience:</span> {formData.experienceMin}-{formData.experienceMax} years</li>
-                          <li className="flex gap-2"><span className="font-bold w-20 text-text-primary">Work Mode:</span> <span className="capitalize">{formData.workMode}</span></li>
+                          <li className="flex gap-2"><span className="font-bold w-20 text-text-primary">Work Mode:</span> <span className="capitalize">{formData.workMode === "both(offshore/onsite)" ? "Both (Onsite, Offshore)" : formData.workMode}</span></li>
                           {formData.targetLocation && <li className="flex gap-2"><span className="font-bold w-20 text-text-primary">Location:</span> {formData.targetLocation}</li>}
                         </ul>
                       </div>

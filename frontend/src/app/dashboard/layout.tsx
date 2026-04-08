@@ -145,14 +145,14 @@ function DashboardInner({ children }: { children: React.ReactNode }) {
 
         {/* Logo */}
         <div className={cn("h-[72px] flex items-center border-b border-border transition-all", isCollapsed ? "justify-center px-0" : "justify-between px-5")}>
-          <Link href="/" className="flex items-center gap-2 overflow-hidden">
+          <div className="flex items-center gap-2 overflow-hidden cursor-default select-none">
             <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center shrink-0">
               <span className="text-white font-bold text-sm">C</span>
             </div>
             {!isCollapsed && (
               <span className="text-lg font-semibold text-text-primary whitespace-nowrap overflow-hidden text-ellipsis">Crewly</span>
             )}
-          </Link>
+          </div>
           {!isCollapsed && (
             <button
               className="lg:hidden text-text-secondary hover:text-text-primary shrink-0"

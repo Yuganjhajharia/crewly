@@ -190,7 +190,7 @@ export default function OpportunitiesPage() {
                                 )}
                                 <div className="flex items-center gap-1.5 font-bold capitalize">
                                     <MapPin size={14} className="text-text-muted" />
-                                    {req.workMode === 'open' ? 'Remote/Any' : req.workMode}
+                                    {req.workMode === 'both(offshore/onsite)' ? 'Both (Onsite/Offshore)' : req.workMode}
                                 </div>
                             </div>
 

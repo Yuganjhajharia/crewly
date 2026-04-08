@@ -317,7 +317,7 @@ export default function BenchPage() {
       experienceYears: parseInt(row.experienceyears || row.experienceYears) || 0,
       relevantExperience: row.relevantexperience || row.relevantExperience ? parseInt(row.relevantexperience || row.relevantExperience) : undefined,
       location: row.location || "Not specified",
-      locationPreference: (["offshore", "onsite", "open"].includes(row.locationpreference || row.locationPreference) ? (row.locationpreference || row.locationPreference) : "open") as "offshore" | "onsite" | "open",
+      locationPreference: (["offshore", "onsite", "both(offshore/onsite)"].includes(row.locationpreference || row.locationPreference) ? (row.locationpreference || row.locationPreference) : "both(offshore/onsite)") as "offshore" | "onsite" | "both(offshore/onsite)",
       specificLocations: (row.specificlocations || row.specificLocations || "").split(",").map((s) => s.trim()).filter(Boolean),
       rateType: (["hourly", "daily", "monthly"].includes(row.ratetype || row.rateType) ? (row.ratetype || row.rateType) : "daily") as "hourly" | "daily" | "monthly",
       rateAmount: parseInt(row.rateamount || row.rateAmount) || 1,
@@ -389,7 +389,7 @@ export default function BenchPage() {
       c.rateType || "daily",
       c.rateAmount || c.dayRate || 0,
       `"${c.location}"`,
-      c.locationPreference || "open",
+      c.locationPreference || "both(offshore/onsite)",
       c.availabilityType || (c.isAvailable ? "immediate" : "scheduled"),
       c.availableFrom ? new Date(c.availableFrom).toISOString().split('T')[0] : "",
       `"${(c.bio || '').replace(/"/g, '""')}"`,
@@ -628,7 +628,7 @@ export default function BenchPage() {
                     </div>
                     <div className="flex items-center text-xs font-medium text-text-secondary gap-2.5">
                       <Globe size={14} className="text-primary/60 shrink-0" />
-                      <span className="capitalize">{contractor.locationPreference === "open" ? "Open for anything" : contractor.locationPreference || "Open"}</span>
+                      <span className="capitalize">{contractor.locationPreference === "both(offshore/onsite)" ? "Both (Onsite, Offshore)" : contractor.locationPreference || "Both (Onsite, Offshore)"}</span>
                     </div>
                     <div className="flex items-center text-xs font-medium text-text-secondary gap-2.5">
                       <Clock size={14} className="text-primary/60 shrink-0" />
@@ -742,7 +742,7 @@ export default function BenchPage() {
                       </td>
                       <td className="p-4">
                         <span className="text-xs font-medium text-text-secondary whitespace-nowrap">
-                          {contractor.locationPreference === "open" ? "Both (Onsite, Offshore)" : (contractor.locationPreference === "offshore" ? "Offshore" : contractor.locationPreference || "Both (Onsite, Offshore)")}
+                          {contractor.locationPreference === "both(offshore/onsite)" ? "Both (Onsite, Offshore)" : (contractor.locationPreference === "offshore" ? "Offshore" : contractor.locationPreference || "Both (Onsite, Offshore)")}
                         </span>
                       </td>
                       <td className="p-4">

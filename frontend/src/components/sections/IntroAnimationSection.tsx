@@ -5,109 +5,92 @@ import { motion, useScroll, useTransform } from "framer-motion";
 
 export function IntroAnimationSection() {
   const containerRef = useRef<HTMLDivElement>(null);
+  
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end end"],
   });
 
-  // Calculate the clip-path inset for the split reveal (Layer 2)
-  const clipPath = useTransform(scrollYProgress, [0, 0.8], ["inset(50% 0 50% 0)", "inset(0% 0 0% 0)"]);
+  // Background smoothly transitions from sleek dark to the main light background of the app
+  // Finishing earlier (0.8) ensure the Hero section is ready when the text passes through
+  const backgroundColor = useTransform(scrollYProgress, [0.4, 0.8], ["#050505", "#F5F5F5"]);
   
-  // Parallax / Movement for the base text (Layer 1) to "split" it apart
-  const topHalfY = useTransform(scrollYProgress, [0, 0.8], ["0%", "-100%"]);
-  const bottomHalfY = useTransform(scrollYProgress, [0, 0.8], ["0%", "100%"]);
-  const textOpacity = useTransform(scrollYProgress, [0.6, 0.8], [1, 0]);
+  // High-end cinematic zoom effect where the camera flies "through" the typography
+  // Increased scale to 120 ensures the user literally passes "inside" the letters
+  const textScale = useTransform(scrollYProgress, [0, 0.85], [1, 120]);
+  
+  // The typography stays visible longer then fades fast to create a "flash" reveal effect
+  const textOpacity = useTransform(scrollYProgress, [0.4, 0.8], [1, 0]);
+  
+  // Adds depth-of-field by blurring as it approaches the "lens"
+  const blurValue = useTransform(scrollYProgress, [0.5, 0.8], ["blur(0px)", "blur(20px)"]);
+
+  // An elegant glowing orb that expands to wash the screen in warm light
+  // Capped scale at 18 and faded out by 0.8 to prevent the "yellow patch" issue
+  const orbScale = useTransform(scrollYProgress, [0.2, 0.8], [1, 18]);
+  const orbOpacity = useTransform(scrollYProgress, [0.1, 0.4, 0.8], [0, 0.5, 0]);
+
+  // Fades out the scroll prompts quickly
+  const skipOpacity = useTransform(scrollYProgress, [0, 0.1], [1, 0]);
+
+  // Handle pointer events so the section doesn't block the Hero after animation
+  const pointerEvents = useTransform(scrollYProgress, [0.8, 0.85], ["auto" as const, "none" as const]);
 
   return (
-    <div ref={containerRef} className="relative h-[180vh] bg-[#080808]">
-      <div className="sticky top-0 h-screen w-full overflow-hidden flex items-center justify-center will-change-transform">
+    <div ref={containerRef} className="relative h-[220vh]">
+      <motion.div 
+        style={{ backgroundColor, pointerEvents }}
+        className="sticky top-0 h-screen w-full overflow-hidden flex flex-col items-center justify-center will-change-transform z-40"
+      >
+        {/* Dynamic Light Background Effects */}
+        <motion.div 
+          style={{ scale: orbScale, opacity: orbOpacity }}
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30vh] h-[30vh] bg-[#F2E7A1]/20 blur-[100px] rounded-full pointer-events-none mix-blend-screen" 
+        />
         
-        {/* Layer 1: Base Layer (Splitting Apart) */}
-        <div className="absolute inset-0 flex items-center justify-center bg-[#080808]">
+        {/* Premium Noise Overlay for Texture */}
+        <div 
+          className="absolute inset-0 opacity-[0.03] pointer-events-none mix-blend-overlay z-0" 
+          style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E")' }} 
+        />
+
+        {/* Main Cinematic Typography */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
           <motion.div 
-            style={{ opacity: textOpacity }}
-            className="relative text-center px-4"
+            style={{ 
+              scale: textScale, 
+              opacity: textOpacity,
+              filter: blurValue
+            }}
+            className="flex items-center justify-center origin-center transform-gpu"
           >
-            {/* Top Half of Base Text */}
-            <motion.div 
-              style={{ y: topHalfY, clipPath: "inset(0 0 50% 0)" }} 
-              className="absolute inset-0 flex items-center justify-center"
-            >
-              <h1 className="text-[14vw] md:text-[12vw] font-[900] leading-none tracking-tighter text-[#F2E7A1] select-none uppercase">
-                CREWLY
-              </h1>
-            </motion.div>
-
-            {/* Bottom Half of Base Text */}
-            <motion.div 
-              style={{ y: bottomHalfY, clipPath: "inset(50% 0 0 0)" }} 
-              className="absolute inset-0 flex items-center justify-center"
-            >
-              <h1 className="text-[14vw] md:text-[12vw] font-[900] leading-none tracking-tighter text-[#F2E7A1] select-none uppercase">
-                CREWLY
-              </h1>
-            </motion.div>
-
-            {/* Ghost text for layout sizing */}
-            <h1 className="text-[14vw] md:text-[12vw] font-[900] leading-none tracking-tighter text-transparent select-none uppercase pointer-events-none">
-                CREWLY
+            <h1 className="text-[20vw] md:text-[18vw] font-[900] leading-none tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-[#F2E7A1] to-[#8C7D36] drop-shadow-[0_0_60px_rgba(242,231,161,0.15)] select-none uppercase">
+              CREWLY
             </h1>
-
-            <motion.p 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5, duration: 1 }}
-              className="text-sm md:text-lg font-bold tracking-[0.4em] text-[#F2E7A1]/40 mt-6 uppercase"
-            >
-              The B2B Resource Marketplace
-            </motion.p>
-            
-            {/* Scroll Indicator */}
-            <motion.div 
-              className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
-              style={{ opacity: useTransform(scrollYProgress, [0, 0.1], [1, 0]) }}
-            >
-              <span className="text-[10px] font-bold tracking-widest text-[#F2E7A1]/40 uppercase">Scroll to split</span>
-              <div className="w-px h-12 bg-gradient-to-b from-[#F2E7A1]/20 to-transparent" />
-            </motion.div>
           </motion.div>
         </div>
 
-        {/* Layer 2: Expanding Center Split (Light Background, Black Text) */}
+        {/* Subtitles & Modern Scroll Indicators */}
         <motion.div 
-          style={{ 
-            clipPath,
-            WebkitClipPath: clipPath
-          }}
-          className="absolute inset-0 z-10 bg-[#F4EFE6] flex items-center justify-center will-change-[clip-path]"
+          style={{ opacity: skipOpacity, y: useTransform(scrollYProgress, [0, 0.1], [0, 20]) }}
+          className="absolute flex flex-col items-center gap-6 bottom-16 left-1/2 -translate-x-1/2 z-20"
         >
-          <div className="text-center px-4">
-            <h1 className="text-[14vw] md:text-[12vw] font-[900] leading-none tracking-tighter text-[#111111] select-none uppercase">
-              CREWLY
-            </h1>
-            <p className="text-sm md:text-lg font-bold tracking-[0.4em] text-[#111111]/60 mt-6 uppercase">
-              The B2B Resource Marketplace
-            </p>
+          <p className="text-xs md:text-sm font-bold tracking-[0.5em] text-[#F2E7A1]/60 uppercase text-center w-[100vw] px-4">
+            The Premium B2B Marketplace
+          </p>
+          
+          <div className="flex flex-col items-center gap-2">
+            <span className="text-[10px] font-bold tracking-[0.2em] text-[#F2E7A1]/40 uppercase mb-2">Scroll To Explore</span>
+            <div className="w-[1px] h-16 bg-white/10 relative overflow-hidden flex flex-col items-center">
+              <motion.div 
+                animate={{ y: [-40, 80] }}
+                transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+                className="absolute top-0 w-[2px] h-10 bg-gradient-to-b from-transparent via-[#F2E7A1] to-transparent shadow-[0_0_10px_rgba(242,231,161,0.6)]"
+              />
+            </div>
           </div>
         </motion.div>
-
-        {/* Horizontal Split Line decorations */}
-        <motion.div 
-            style={{ 
-                top: useTransform(scrollYProgress, [0, 0.8], ["50%", "0%"]),
-                opacity: useTransform(scrollYProgress, [0, 0.05, 0.75, 0.8], [0, 1, 1, 0])
-            }}
-            className="absolute left-0 right-0 h-px bg-black/10 z-20"
-        />
-        <motion.div 
-            style={{ 
-                top: useTransform(scrollYProgress, [0, 0.8], ["50%", "100%"]),
-                opacity: useTransform(scrollYProgress, [0, 0.05, 0.75, 0.8], [0, 1, 1, 0])
-            }}
-            className="absolute left-0 right-0 h-px bg-black/10 z-20"
-        />
-
-      </div>
+      </motion.div>
     </div>
   );
 }

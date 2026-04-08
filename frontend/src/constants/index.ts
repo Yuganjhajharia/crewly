@@ -35,7 +35,7 @@ export const RATE_TYPES = [
 export const LOCATION_PREFERENCES = [
   { value: "offshore", label: "Offshore" },
   { value: "onsite", label: "Onsite" },
-  { value: "open", label: "Both (Onsite, Offshore)" },
+  { value: "both(offshore/onsite)", label: "Both (Onsite, Offshore)" },
 ] as const;
 
 export const AVAILABILITY_TYPES = [
@@ -58,7 +58,7 @@ export const CURRENCIES = [
 export const WORK_MODES = [
   { value: "offshore", label: "Offshore" },
   { value: "onsite", label: "Onsite" },
-  { value: "open", label: "Both (Onsite, Offshore)" },
+  { value: "both(offshore/onsite)", label: "Both (Onsite, Offshore)" },
 ] as const;
 
 export const AVAILABILITY_STATUS = {

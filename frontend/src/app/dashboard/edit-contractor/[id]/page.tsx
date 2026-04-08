@@ -46,7 +46,7 @@ export default function EditContractorPage() {
     relevantExperience: "",
     certifications: [] as string[],
     location: "",
-    locationPreference: "open" as "offshore" | "onsite" | "open",
+    locationPreference: "both(offshore/onsite)" as "offshore" | "onsite" | "both(offshore/onsite)",
     specificLocations: [] as string[],
     rateType: "daily" as "hourly" | "daily" | "monthly",
     rateAmount: "",
@@ -71,7 +71,7 @@ export default function EditContractorPage() {
         relevantExperience: contractor.relevantExperience ? String(contractor.relevantExperience) : "",
         certifications: [],
         location: contractor.location || "",
-        locationPreference: (contractor.locationPreference as any) || "open",
+        locationPreference: (contractor.locationPreference as any) || "both(offshore/onsite)",
         specificLocations: (contractor.specificLocations as any) || [],
         rateType: (contractor.rateType as any) || "daily",
         rateAmount: contractor.rateAmount ? String(contractor.rateAmount) : "",
@@ -87,10 +87,6 @@ export default function EditContractorPage() {
     }
   }, [contractor]);
 
-  if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center bg-bg-main"><Loader2 size={32} className="animate-spin text-primary" /></div>;
-  }
-
   const utils = trpc.useUtils();
   const updateContractor = trpc.contractors.update.useMutation({
     onSuccess: () => {
@@ -102,6 +98,10 @@ export default function EditContractorPage() {
       setError(err.message || "Failed to update resource");
     },
   });
+
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center bg-bg-main"><Loader2 size={32} className="animate-spin text-primary" /></div>;
+  }
 
   const handleChange = (field: string, value: any) => {
     if (field === "rateAmount" || field === "hourlyRate" || field === "dailyRate" || field === "monthlyRate") {
@@ -723,7 +723,7 @@ export default function EditContractorPage() {
                   </div>
                   <div className="flex items-center gap-2 text-text-secondary">
                     <Globe size={14} className="text-primary/60" />
-                    <span className="capitalize">{formData.locationPreference === "open" ? "Open for anything" : formData.locationPreference}</span>
+                    <span className="capitalize">{formData.locationPreference === "both(offshore/onsite)" ? "Both (Onsite, Offshore)" : formData.locationPreference}</span>
                   </div>
                   <div className="flex items-center gap-2 text-text-secondary">
                     <Clock size={14} className="text-primary/60" />

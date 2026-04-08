@@ -40,7 +40,7 @@ export default function AddContractorPage() {
     relevantExperience: "",
     certifications: [] as string[],
     location: "",
-    locationPreference: "open" as "offshore" | "onsite" | "open",
+    locationPreference: "both(offshore/onsite)" as "offshore" | "onsite" | "both(offshore/onsite)",
     specificLocations: [] as string[],
     rateType: "daily" as "hourly" | "daily" | "monthly",
     rateAmount: "",
@@ -287,7 +287,7 @@ export default function AddContractorPage() {
                     relevantExperience: "",
                     certifications: [],
                     location: "",
-                    locationPreference: "open",
+                    locationPreference: "both(offshore/onsite)",
                     specificLocations: [],
                     rateType: "daily",
                     rateAmount: "",
@@ -743,7 +743,7 @@ export default function AddContractorPage() {
                   </div>
                   <div className="flex items-center gap-2 text-text-secondary">
                     <Globe size={14} className="text-primary/60" />
-                    <span className="capitalize">{formData.locationPreference === "open" ? "Open for anything" : formData.locationPreference}</span>
+                    <span className="capitalize">{formData.locationPreference === "both(offshore/onsite)" ? "Both (Onsite, Offshore)" : formData.locationPreference}</span>
                   </div>
                   <div className="flex items-center gap-2 text-text-secondary">
                     <Clock size={14} className="text-primary/60" />

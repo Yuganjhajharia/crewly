@@ -21,9 +21,10 @@ export function Header() {
   const { scrollY } = useScroll();
   
   // Navbar starts hidden and reveals as we scroll through the intro section
-  // Adjusted thresholds to match the new 180vh IntroAnimationSection height
-  const opacity = useTransform(scrollY, [300, 800], [0, 1]);
-  const y = useTransform(scrollY, [300, 800], [-20, 0]);
+  // Navbar starts hidden and reveals as we scroll through the intro section
+  // Adjusted thresholds to sync with the refined IntroAnimationSection (220vh)
+  const opacity = useTransform(scrollY, [1500, 1900], [0, 1]);
+  const y = useTransform(scrollY, [1500, 1900], [-20, 0]);
 
   return (
     <motion.header 
