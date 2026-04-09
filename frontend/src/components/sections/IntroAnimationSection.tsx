@@ -11,9 +11,8 @@ export function IntroAnimationSection() {
     offset: ["start start", "end end"],
   });
 
-  // Background smoothly transitions from sleek dark to the main light background of the app
-  // Finishing earlier (0.8) ensure the Hero section is ready when the text passes through
-  const backgroundColor = useTransform(scrollYProgress, [0.4, 0.8], ["#050505", "#F5F5F5"]);
+  // Background smoothly transitions from sleek dark to fully transparent to reveal Hero section
+  const backgroundColor = useTransform(scrollYProgress, [0.4, 0.8], ["rgba(5,5,5,1)", "rgba(245,245,245,0)"]);
   
   // High-end cinematic zoom effect where the camera flies "through" the typography
   // Increased scale to 120 ensures the user literally passes "inside" the letters
@@ -37,7 +36,7 @@ export function IntroAnimationSection() {
   const pointerEvents = useTransform(scrollYProgress, [0.8, 0.85], ["auto" as const, "none" as const]);
 
   return (
-    <div ref={containerRef} className="relative h-[220vh]">
+    <div ref={containerRef} className="relative h-[200vh] -mb-[100vh]">
       <motion.div 
         style={{ backgroundColor, pointerEvents }}
         className="sticky top-0 h-screen w-full overflow-hidden flex flex-col items-center justify-center will-change-transform z-40"
@@ -73,9 +72,9 @@ export function IntroAnimationSection() {
         {/* Subtitles & Modern Scroll Indicators */}
         <motion.div 
           style={{ opacity: skipOpacity, y: useTransform(scrollYProgress, [0, 0.1], [0, 20]) }}
-          className="absolute flex flex-col items-center gap-6 bottom-16 left-1/2 -translate-x-1/2 z-20"
+          className="absolute flex flex-col items-center gap-6 bottom-16 left-1/2 -translate-x-1/2 z-20 w-full"
         >
-          <p className="text-xs md:text-sm font-bold tracking-[0.5em] text-[#F2E7A1]/60 uppercase text-center w-[100vw] px-4">
+          <p className="text-xs md:text-sm font-bold tracking-[0.5em] text-[#F2E7A1]/60 uppercase text-center w-full px-4">
             The Premium B2B Marketplace
           </p>
           
