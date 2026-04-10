@@ -17,14 +17,19 @@ export function Header() {
   const { user } = useAuth();
   const isHomePage = pathname === "/";
 
-  // Scroll logic for landing page intro sync
   const { scrollY } = useScroll();
+  const [scrollRange, setScrollRange] = useState([1500, 1900]);
+
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      // Fade in between 60vh and 100vh of scrolling so it perfectly matches the IntroAnimationSection
+      setScrollRange([window.innerHeight * 0.6, window.innerHeight * 1.0]);
+    }
+  }, []);
   
   // Navbar starts hidden and reveals as we scroll through the intro section
-  // Navbar starts hidden and reveals as we scroll through the intro section
-  // Adjusted thresholds to sync with the refined IntroAnimationSection (220vh)
-  const opacity = useTransform(scrollY, [1500, 1900], [0, 1]);
-  const y = useTransform(scrollY, [1500, 1900], [-20, 0]);
+  const opacity = useTransform(scrollY, scrollRange, [0, 1]);
+  const y = useTransform(scrollY, scrollRange, [-20, 0]);
 
   return (
     <motion.header 

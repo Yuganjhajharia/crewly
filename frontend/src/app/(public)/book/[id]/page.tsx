@@ -1,8 +1,8 @@
 "use client";
 
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,11 +22,12 @@ import {
 } from "lucide-react";
 import { ResumeViewer } from "@/components/modals/ResumeViewer";
 
-export default function BookingPage() {
+function BookingPageContent() {
   const router = useRouter();
   const params = useParams();
   const pathname = usePathname();
   const basePath = pathname.startsWith("/dashboard") ? "/dashboard" : "";
+  const searchParams = useSearchParams();
   const { user, isLoading: authLoading } = useAuth();
   const contractorId = parseInt(params.id as string);
   const [submitted, setSubmitted] = useState(false);
@@ -77,20 +78,23 @@ export default function BookingPage() {
       return;
     }
 
+    const selectedRateType = (searchParams?.get("rateType") || contractor?.rateType || "daily") as "hourly" | "daily" | "monthly";
+    const getRateValue = (type: string) => {
+      if (!contractor) return 0;
+      if (type === 'hourly') return contractor.hourlyRate || ((contractor.rateType || 'hourly') === 'hourly' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) / 8 : (contractor.rateAmount || 0) / 160));
+      if (type === 'monthly') return contractor.monthlyRate || ((contractor.rateType || 'monthly') === 'monthly' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) * 20 : (contractor.rateAmount || 0) * 160));
+      return contractor.dailyRate || ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'hourly') === 'hourly' ? (contractor.rateAmount || 0) * 8 : (contractor.rateAmount || 0) / 20));
+    };
+
     requestBooking.mutate({
       contractorId,
       jobTitle: formData.jobTitle,
       projectScope: formData.projectScope,
       startDate: formData.startDate,
       endDate: formData.endDate,
-      negotiatedRate: proposeRate && formData.negotiatedRate ? parseInt(formData.negotiatedRate) : undefined,
+      negotiatedRate: proposeRate && formData.negotiatedRate ? parseInt(formData.negotiatedRate) : getRateValue(selectedRateType),
       negotiationNote: proposeRate && formData.negotiationNote ? formData.negotiationNote : undefined,
-      negotiatedRateType:
-        proposeRate && formData.negotiatedRate
-          ? (contractor?.rateType === "hourly" || contractor?.rateType === "daily" || contractor?.rateType === "monthly"
-              ? contractor.rateType
-              : "daily")
-          : undefined,
+      negotiatedRateType: proposeRate && formData.negotiatedRate ? selectedRateType : selectedRateType,
     });
   };
 
@@ -256,7 +260,7 @@ export default function BookingPage() {
                     {proposeRate && (
                       <div className="pl-6 animate-in slide-in-from-top-2 duration-200 space-y-4">
                         <Input
-                            label={`Proposed Rate (${(contractor.rateType || 'daily').replace('ly', '').replace('dai', 'day')})`}
+                            label={`Proposed Rate (${(searchParams?.get("rateType") || contractor.rateType || 'daily').replace('ly', '').replace('dai', 'day')})`}
                           type="number"
                           placeholder={`Enter amount (e.g. ${contractor.rateAmount})`}
                           value={formData.negotiatedRate}
@@ -327,7 +331,16 @@ export default function BookingPage() {
                 <div className="flex justify-between text-sm">
                   <span className="text-text-secondary">Rate</span>
                   <span className="font-semibold text-text-primary">
-                      {formatCurrency(contractor.rateAmount || contractor.dayRate || 0)}/{(contractor.rateType || 'daily').replace('ly', '').replace('dai', 'day')}
+                    {(() => {
+                      const selectedRateType = searchParams?.get("rateType") || contractor.rateType || "daily";
+                      let rateValue = 0;
+                      if (!contractor) rateValue = 0;
+                      else if (selectedRateType === 'hourly') rateValue = contractor.hourlyRate || ((contractor.rateType || 'hourly') === 'hourly' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) / 8 : (contractor.rateAmount || 0) / 160));
+                      else if (selectedRateType === 'monthly') rateValue = contractor.monthlyRate || ((contractor.rateType || 'monthly') === 'monthly' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) * 20 : (contractor.rateAmount || 0) * 160));
+                      else rateValue = contractor.dailyRate || ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'hourly') === 'hourly' ? (contractor.rateAmount || 0) * 8 : (contractor.rateAmount || 0) / 20));
+                      
+                      return `${formatCurrency(rateValue)}/${selectedRateType.replace('ly', '').replace('dai', 'day')}`;
+                    })()}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
@@ -379,5 +392,17 @@ export default function BookingPage() {
         contractorName={contractor.name}
       />
     </div>
+  );
+}
+
+export default function BookingPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-bg-main flex items-center justify-center">
+        <Loader2 size={32} className="animate-spin text-primary" />
+      </div>
+    }>
+      <BookingPageContent />
+    </Suspense>
   );
 }

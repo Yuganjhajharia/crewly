@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useRouter, usePathname } from "next/navigation";
+import { useParams, useRouter, usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -48,10 +48,12 @@ export default function ContractorProfilePage() {
   const contractorId = parseInt(params.id as string);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isResumeOpen, setIsResumeOpen] = useState(false);
+  const [selectedRate, setSelectedRate] = useState<string | null>(null);
 
   const handleBookClick = () => {
+    const rateParam = selectedRate ? `?rateType=${selectedRate}` : '';
     if (user) {
-      router.push(`${basePath}/book/${contractorId}`);
+      router.push(`${basePath}/book/${contractorId}${rateParam}`);
     } else {
       setShowAuthModal(true);
     }
@@ -293,22 +295,26 @@ export default function ContractorProfilePage() {
                     
                     <div className="grid grid-cols-1 gap-2.5">
                       {[
-                        { label: 'Hourly', value: contractor.hourlyRate || ((contractor.rateType || 'hourly') === 'hourly' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) / 8 : (contractor.rateAmount || 0) / 160)), icon: Clock },
-                        { label: 'Daily', value: contractor.dailyRate || ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'hourly') === 'hourly' ? (contractor.rateAmount || 0) * 8 : (contractor.rateAmount || 0) / 20)), icon: Briefcase },
-                        { label: 'Monthly', value: contractor.monthlyRate || ((contractor.rateType || 'monthly') === 'monthly' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) * 20 : (contractor.rateAmount || 0) * 160)), icon: Calendar }
+                        { id: 'hourly', label: 'Hourly', value: contractor.hourlyRate || ((contractor.rateType || 'hourly') === 'hourly' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) / 8 : (contractor.rateAmount || 0) / 160)), icon: Clock },
+                        { id: 'daily', label: 'Daily', value: contractor.dailyRate || ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'hourly') === 'hourly' ? (contractor.rateAmount || 0) * 8 : (contractor.rateAmount || 0) / 20)), icon: Briefcase },
+                        { id: 'monthly', label: 'Monthly', value: contractor.monthlyRate || ((contractor.rateType || 'monthly') === 'monthly' ? (contractor.rateAmount || 0) : ((contractor.rateType || 'daily') === 'daily' ? (contractor.rateAmount || 0) * 20 : (contractor.rateAmount || 0) * 160)), icon: Calendar }
                       ].map((rate) => {
-                        const isMain = (contractor.rateType || 'daily').toLowerCase() === rate.label.toLowerCase();
+                        const isMain = (selectedRate || contractor.rateType || 'daily').toLowerCase() === rate.id;
                         return (
-                          <div key={rate.label} className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all ${isMain ? 'bg-slate-900 border-slate-900 shadow-md shadow-slate-900/10' : 'bg-slate-50 border-slate-100'}`}>
+                          <div 
+                            key={rate.id} 
+                            onClick={() => setSelectedRate(rate.id)}
+                            className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all cursor-pointer hover:border-slate-300 ${isMain ? 'bg-slate-900 border-slate-900 shadow-md shadow-slate-900/10' : 'bg-slate-50 border-slate-100'}`}
+                          >
                             <div className="flex items-center gap-2.5">
-                              <div className={`p-1.5 rounded-lg ${isMain ? 'bg-white/10 text-white' : 'bg-white text-slate-400 border border-slate-100 shadow-sm'}`}>
+                              <div className={`p-1.5 rounded-lg transition-colors ${isMain ? 'bg-white/10 text-white' : 'bg-white text-slate-400 border border-slate-100 shadow-sm'}`}>
                                 <rate.icon size={14} />
                               </div>
-                              <span className={`text-[10px] font-bold uppercase tracking-wider ${isMain ? 'text-white/70' : 'text-slate-400'}`}>{rate.label}</span>
+                              <span className={`text-[10px] font-bold uppercase tracking-wider transition-colors ${isMain ? 'text-white/70' : 'text-slate-400'}`}>{rate.label}</span>
                             </div>
                             <div className="flex items-baseline gap-0.5">
-                              <span className={`text-xs font-bold ${isMain ? 'text-white/60' : 'text-slate-400'}`}>₹</span>
-                              <span className={`text-base font-black tracking-tight ${isMain ? 'text-white' : 'text-slate-900'}`}>
+                              <span className={`text-xs font-bold transition-colors ${isMain ? 'text-white/60' : 'text-slate-400'}`}>₹</span>
+                              <span className={`text-base font-black tracking-tight transition-colors ${isMain ? 'text-white' : 'text-slate-900'}`}>
                                 {Math.round(rate.value).toLocaleString()}
                               </span>
                             </div>
