@@ -9,7 +9,7 @@ import { useAuth } from "@/store/AuthContext";
 import {
   Check, X, Calendar, Loader2, Clock, Building2,
   User, Bell, Briefcase, FileText, AlertCircle, 
-  CheckCircle2, XCircle, MapPin, Mail, ArrowRight
+  CheckCircle2, XCircle, MapPin, Mail, ArrowRight, Sparkles
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
