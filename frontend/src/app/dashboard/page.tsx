@@ -241,7 +241,7 @@ function VendorDashboard({ bookings, user }: { bookings: any[], user: any }) {
                   {vendorBookings.filter(b => b.status === "pending" || b.extensionStatus === "pending").slice(0, 3).map((booking) => (
                     <BookingRow key={booking.id} booking={booking} highlight={true} />
                   ))}
-                  {vendorBookings.filter(b => b.status !== "pending").slice(0, 5 - pendingBookings.length).map((booking) => (
+                  {vendorBookings.filter(b => b.status !== "pending" && b.extensionStatus !== "pending").slice(0, 5 - vendorBookings.filter(b => b.status === "pending" || b.extensionStatus === "pending").slice(0, 3).length).map((booking) => (
                     <BookingRow key={booking.id} booking={booking} highlight={false} />
                   ))}
                 </div>
@@ -808,59 +808,81 @@ function EmptyState({ icon: Icon, text }: { icon: any; text: string }) {
 }
 
 function BookingRow({ booking, highlight = false }: { booking: any, highlight?: boolean }) {
+  const { activeRole } = useAuth();
+  const isExtensionPending = booking.extensionStatus === 'pending';
+  
   return (
-    <div className={`flex items-center justify-between p-5 transition-all duration-300 ${highlight
-      ? "bg-callout/5 border-l-4 border-callout hover:bg-callout/10"
-      : "hover:bg-bg-section/70 border-l-4 border-transparent"
+    <div className={`relative flex items-center justify-between p-5 transition-all duration-300 group ${highlight
+      ? "bg-callout/5 border-transparent hover:bg-callout/10"
+      : isExtensionPending 
+        ? "bg-amber-500/5 hover:bg-amber-500/10 border-transparent"
+        : "hover:bg-bg-section/70 border-transparent"
       }`}>
-      <div className="flex items-start gap-4 flex-1">
-        <div className={`p-3 rounded-xl flex items-center justify-center shrink-0 ${
-          booking.status === 'pending' ? 'bg-callout/10 text-callout' :
-          booking.extensionStatus === 'pending' ? 'bg-amber-500/10 text-amber-600' :
-          booking.status === 'confirmed' ? 'bg-success/10 text-success' :
-          booking.status === 'completed' ? 'bg-primary/10 text-primary' :
-          'bg-border text-text-muted'
+      
+      {/* Subtle border indicators */}
+      <div className={`absolute left-0 top-0 bottom-0 w-1 transition-colors ${
+        highlight ? "bg-callout" : isExtensionPending ? "bg-amber-500" : "bg-transparent group-hover:bg-border"
+      }`} />
+
+      <div className="flex items-start gap-4 flex-1 z-10 pl-2">
+        <div className={`p-3 rounded-2xl flex items-center justify-center shrink-0 shadow-sm border ${
+          booking.status === 'pending' ? 'bg-callout/10 text-callout border-callout/20' :
+          isExtensionPending ? 'bg-amber-500/10 text-amber-600 border-amber-500/20' :
+          booking.status === 'confirmed' ? 'bg-success/10 text-success border-success/20' :
+          booking.status === 'completed' ? 'bg-primary/10 text-primary border-primary/20' :
+          'bg-bg-main text-text-muted border-border/50'
         }`}>
-          <Briefcase size={20} />
+          <Briefcase size={20} className={isExtensionPending ? "animate-pulse" : ""} />
         </div>
 
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <h4 className="text-base font-bold text-text-primary">{booking.jobTitle}</h4>
-            <Badge variant={booking.status as any} className="text-xs px-2 py-0 border leading-tight uppercase font-bold tracking-wider">
+            <h4 className="text-base font-bold text-text-primary group-hover:text-primary transition-colors">{booking.jobTitle}</h4>
+            <Badge variant={booking.status as any} className="text-[10px] px-2 py-0 border leading-tight uppercase font-bold tracking-wider">
               {booking.status}
             </Badge>
-            {booking.extensionStatus === 'pending' && (
-              <Badge className="bg-amber-500 text-white text-[10px] px-1.5 py-0 border-none leading-tight uppercase font-black tracking-tighter animate-pulse ring-2 ring-amber-500/20">
-                Extension Pending
+            {isExtensionPending && (
+              <Badge className="bg-amber-500 text-white text-[10px] px-2 py-0 border-none leading-tight uppercase font-black tracking-tighter ring-2 ring-amber-500/20 shadow-sm animate-pulse">
+                Extension Request
               </Badge>
             )}
           </div>
 
-          <div className="flex items-center gap-4 mt-2 text-xs font-medium text-text-secondary">
+          <div className="flex flex-wrap items-center gap-3 mt-2 text-xs font-medium text-text-secondary">
             {booking.clientCompany && (
               <span className="flex items-center gap-1.5 px-2 py-1 bg-white rounded-md border border-border/50 text-text-primary shadow-sm">
                 <Building2 size={12} className="text-primary" /> {booking.clientCompany}
               </span>
             )}
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5 px-2 py-1 bg-bg-main rounded-md border border-border/50">
               <CalendarIcon size={12} className="text-text-muted" />
               {formatDate(booking.startDate)} – {formatDate(booking.endDate)}
             </span>
+            {isExtensionPending && booking.requestedEndDate && (
+              <span className="flex items-center gap-1.5 px-2 py-1 bg-amber-50 text-amber-700 rounded-md border border-amber-200 shadow-sm font-bold animate-in fade-in slide-in-from-left-2">
+                <ArrowRight size={12} /> Proposed: {formatDate(booking.requestedEndDate)}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
-      <div className="text-right flex flex-col items-end gap-3 ml-4 h-full justify-between py-1">
+      <div className="text-right flex flex-col items-end gap-3 ml-4 h-full justify-between py-1 z-10 relative">
         <div className="flex flex-col items-end gap-2">
           {booking.status === 'pending' && highlight && (
-            <div className="flex items-center gap-1.5 text-xs font-bold text-callout bg-callout/10 px-2 py-1 rounded w-fit animate-pulse">
-              <span className="w-1.5 h-1.5 rounded-full bg-callout"></span>
-              Action Required
-            </div>
+            activeRole === 'vendor' ? (
+              <div className="flex items-center gap-1.5 text-[10px] font-black text-callout uppercase tracking-widest bg-callout/10 px-2 py-1 rounded w-fit animate-pulse border border-callout/20">
+                <span className="w-1.5 h-1.5 rounded-full bg-callout"></span>
+                Action Required
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 text-[10px] font-black text-amber-500 uppercase tracking-widest bg-amber-500/10 px-2 py-1 rounded w-fit border border-amber-500/20">
+                Awaiting Response
+              </div>
+            )
           )}
           
-          <p className="text-xs font-medium text-text-muted">
+          <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">
             Requested {formatDate(booking.createdAt)}
           </p>
         </div>
@@ -873,10 +895,10 @@ function BookingRow({ booking, highlight = false }: { booking: any, highlight?: 
 }
 
 function ExtensionActions({ booking }: { booking: any }) {
-  const { user } = useAuth();
+  const { user, activeRole } = useAuth();
   const utils = trpc.useUtils();
-  const isClient = booking.clientId === user?.id;
-  const isVendor = !isClient;
+  const isClient = booking.clientId === user?.id && activeRole === 'client';
+  const isVendor = booking.contractorVendorId === user?.id && activeRole === 'vendor';
   const [isExtending, setIsExtending] = useState(false);
   const [newEndDate, setNewEndDate] = useState("");
   const [notes, setNotes] = useState("");
@@ -899,56 +921,65 @@ function ExtensionActions({ booking }: { booking: any }) {
         <Button 
           variant="secondary" 
           size="sm" 
-          className="h-8 text-xs font-bold gap-2 border-primary/20 hover:border-primary/50 text-primary hover:bg-primary/5 transition-all"
+          className="h-9 px-4 text-xs font-bold gap-2 border-primary/20 hover:border-primary text-primary hover:bg-primary/5 hover:shadow-md transition-all rounded-lg group"
           onClick={() => setIsExtending(true)}
         >
-          <Clock size={14} /> Extend Contract
+          <Clock size={14} className="group-hover:rotate-12 transition-transform" /> Extend Contract
         </Button>
 
         {isExtending && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-300">
-            <Card className="w-full max-w-md p-6 overflow-hidden relative shadow-2xl border-white/20 bg-white/95 backdrop-blur-xl">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-primary/10 text-primary rounded-xl flex items-center justify-center">
-                  <CalendarIcon size={20} />
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-300">
+            <Card className="w-full max-w-md p-0 overflow-hidden relative shadow-2xl border-white/20 bg-white/90 dark:bg-black/80 backdrop-blur-3xl">
+              {/* Premium Top Highlight */}
+              <div className="h-1.5 w-full bg-gradient-to-r from-primary to-blue-500 absolute top-0 left-0"></div>
+              
+              <div className="p-7">
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="w-12 h-12 bg-primary/10 text-primary rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
+                    <CalendarIcon size={24} />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-black text-text-primary tracking-tight">Extend Contract</h3>
+                    <p className="text-sm font-medium text-text-secondary mt-0.5">Propose more time for <span className="font-bold text-text-primary">{booking.contractorName}</span></p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-lg font-bold text-text-primary">Extend Contract</h3>
-                  <p className="text-xs text-text-secondary">Propose a new end date for {booking.contractorName}</p>
-                </div>
-              </div>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider mb-1.5 block">Project End Date</label>
-                  <input 
-                    type="date" 
-                    className="w-full flex h-11 rounded-xl border border-input bg-transparent px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all font-medium"
-                    min={new Date(booking.endDate).toISOString().split('T')[0]}
-                    value={newEndDate}
-                    onChange={(e) => setNewEndDate(e.target.value)}
-                  />
+                <div className="space-y-6">
+                  <div>
+                    <label className="text-xs font-black text-text-muted uppercase tracking-widest mb-2 block flex items-center gap-2">
+                       Project Extension Date
+                    </label>
+                    <input 
+                      type="date" 
+                      className="w-full flex h-14 rounded-xl border border-input/50 bg-white dark:bg-bg-main shadow-sm px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary transition-all font-bold text-text-primary"
+                      min={new Date(booking.endDate).toISOString().split('T')[0]}
+                      value={newEndDate}
+                      onChange={(e) => setNewEndDate(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-black text-text-muted uppercase tracking-widest mb-2 block flex items-center gap-2">
+                       Notes (Optional)
+                    </label>
+                    <textarea 
+                      className="w-full min-h-[100px] rounded-xl border border-input/50 bg-white dark:bg-bg-main shadow-sm px-4 py-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all placeholder:text-text-muted/60 resize-none font-medium"
+                      placeholder="Briefly explain the reason for the extension request..."
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider mb-1.5 block">Notes (Optional)</label>
-                  <textarea 
-                    className="w-full min-h-[80px] rounded-xl border border-input bg-transparent px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all placeholder:text-text-muted"
-                    placeholder="Briefly explain the reason for extension..."
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                  />
-                </div>
-              </div>
 
-              <div className="flex gap-3 mt-8">
-                <Button variant="ghost" className="flex-1 rounded-xl" onClick={() => setIsExtending(false)}>Cancel</Button>
-                <Button 
-                  className="flex-1 rounded-xl shadow-md"
-                  disabled={!newEndDate || requestExtension.status === 'pending'}
-                  onClick={() => requestExtension.mutate({ bookingId: booking.id, newEndDate, notes })}
-                >
-                  {requestExtension.status === 'pending' ? <Loader2 size={16} className="animate-spin" /> : "Request Extension"}
-                </Button>
+                <div className="flex gap-3 mt-10">
+                  <Button variant="outline" className="flex-1 rounded-xl h-12 font-bold hover:bg-bg-main" onClick={() => setIsExtending(false)}>Cancel</Button>
+                  <Button 
+                    className="flex-1 rounded-xl h-12 shadow-lg font-bold hover:-translate-y-0.5 transition-all text-white bg-text-primary hover:bg-black"
+                    disabled={!newEndDate || requestExtension.isPending}
+                    onClick={() => requestExtension.mutate({ bookingId: booking.id, newEndDate, notes })}
+                  >
+                    {requestExtension.isPending ? <Loader2 size={16} className="animate-spin" /> : "Request Extension"}
+                  </Button>
+                </div>
               </div>
             </Card>
           </div>
@@ -960,21 +991,21 @@ function ExtensionActions({ booking }: { booking: any }) {
   // 2. Vendor Action: Handle Request
   if (isVendor && booking.extensionStatus === 'pending') {
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 mt-1">
         <Button 
-          variant="secondary" 
+          variant="outline" 
           size="sm" 
-          className="h-8 text-xs font-bold border-border/50 hover:bg-bg-section/70"
+          className="h-8 px-3 text-xs font-bold border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors bg-white shadow-sm rounded-lg"
           onClick={() => handleExtension.mutate({ bookingId: booking.id, action: 'reject' })}
         >
           Reject
         </Button>
         <Button 
           size="sm" 
-          className="h-8 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm"
+          className="h-8 px-4 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-md hover:shadow-lg transition-all rounded-lg"
           onClick={() => handleExtension.mutate({ bookingId: booking.id, action: 'approve' })}
         >
-          Approve Extension
+          Approve
         </Button>
       </div>
     );
