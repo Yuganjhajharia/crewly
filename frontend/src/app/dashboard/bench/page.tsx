@@ -13,6 +13,13 @@ import {
   Clock, Globe, Calendar, Upload, FileSpreadsheet, AlertCircle, CheckCircle, X
 } from "lucide-react";
 import { useState, useMemo, useRef } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { trpc } from "@/lib/trpc/client";
 import ExcelJS from "exceljs";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -29,7 +36,10 @@ export default function BenchPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedTrade, setSelectedTrade] = useState("all");
   const [selectedLocation, setSelectedLocation] = useState("all");
-  const [showFilters, setShowFilters] = useState(false);
+  const [selectedSkill, setSelectedSkill] = useState("all");
+  const [selectedLocationPref, setSelectedLocationPref] = useState("all");
+  const [selectedExperience, setSelectedExperience] = useState("all");
+  const [selectedRateType, setSelectedRateType] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [showImportModal, setShowImportModal] = useState(false);
   const [csvData, setCsvData] = useState<Record<string, string>[]>([]);
@@ -347,10 +357,25 @@ export default function BenchPage() {
         
       const matchesTrade = selectedTrade === "all" || c.trade === selectedTrade;
       const matchesLocation = selectedLocation === "all" || c.location === selectedLocation;
+      const matchesSkill = selectedSkill === "all" || c.primarySkill === selectedSkill;
+      const matchesLocationPref = selectedLocationPref === "all" ||
+        c.locationPreference === selectedLocationPref ||
+        c.locationPreference === "both(offshore/onsite)";
 
-      return matchesSearch && matchesStatus && matchesTrade && matchesLocation;
+      const exp = c.experienceYears || 0;
+      const matchesExperience =
+        selectedExperience === "all" ||
+        (selectedExperience === "0-2" && exp <= 2) ||
+        (selectedExperience === "3-5" && exp >= 3 && exp <= 5) ||
+        (selectedExperience === "6-10" && exp >= 6 && exp <= 10) ||
+        (selectedExperience === "10+" && exp > 10);
+
+      const matchesRateType =
+        selectedRateType === "all" || (c.rateType || "daily") === selectedRateType;
+
+      return matchesSearch && matchesStatus && matchesTrade && matchesLocation && matchesSkill && matchesLocationPref && matchesExperience && matchesRateType;
     });
-  }, [contractors, search, statusFilter, selectedTrade, selectedLocation]);
+  }, [contractors, search, statusFilter, selectedTrade, selectedLocation, selectedSkill, selectedLocationPref, selectedExperience, selectedRateType]);
 
   const getAvailableCount = () => contractors.filter(c => c.availabilityType === "immediate" || c.isAvailable).length;
   const getAssignedCount = () => contractors.filter(c => !(c.availabilityType === "immediate" || c.isAvailable)).length;
@@ -473,43 +498,6 @@ export default function BenchPage() {
           </div>
 
           <div className="flex items-center gap-3 w-full lg:w-auto overflow-x-auto pb-1 lg:pb-0 hide-scrollbar justify-between sm:justify-end">
-            <div className="flex p-1 bg-bg-section rounded-xl border border-border shrink-0">
-              {[
-                { id: "all", label: `All (${contractors.length})` },
-                { id: "available", label: `Available (${getAvailableCount()})` },
-                { id: "assigned", label: `Assigned (${getAssignedCount()})` }
-              ].map((status) => (
-                <button
-                  key={status.id}
-                  onClick={() => setStatusFilter(status.id)}
-                  className={`px-4 py-2 text-sm font-bold rounded-lg capitalize transition-all duration-300 ${statusFilter === status.id
-                    ? "bg-white text-primary shadow-sm border border-border/50"
-                    : "text-text-secondary hover:text-text-primary hover:bg-black/5"
-                    }`}
-                >
-                  {status.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="h-8 w-px bg-border hidden sm:block mx-1 shrink-0"></div>
-
-            <Button
-              variant={showFilters || selectedTrade !== "all" || selectedLocation !== "all" ? "primary" : "secondary"}
-              onClick={() => setShowFilters(!showFilters)}
-              className={`gap-2 h-10 px-4 shrink-0 transition-all ${showFilters || selectedTrade !== "all" || selectedLocation !== "all" ? "bg-primary text-white shadow-md shadow-primary/20" : "bg-white border-border shadow-sm text-text-primary hover:bg-bg-section"}`}
-            >
-              <SlidersHorizontal size={16} />
-              <span className="hidden sm:inline">Filters</span>
-              {(selectedTrade !== "all" || selectedLocation !== "all") && (
-                <Badge variant="default" className="ml-1 h-5 min-w-[20px] px-1 flex items-center justify-center rounded-full bg-white text-primary">
-                  {(selectedTrade !== "all" ? 1 : 0) + (selectedLocation !== "all" ? 1 : 0)}
-                </Badge>
-              )}
-            </Button>
-
-            <div className="h-8 w-px bg-border hidden sm:block mx-1 shrink-0"></div>
-
             <div className="flex p-1 bg-bg-section rounded-xl border border-border shrink-0 hidden sm:flex">
               <button
                 onClick={() => setViewMode("list")}
@@ -528,41 +516,7 @@ export default function BenchPage() {
         </Card>
 
         {/* Global Filters Panel */}
-        {showFilters && (
-          <Card className="p-4 border-border/50 bg-white/50 backdrop-blur-sm shadow-sm rounded-2xl flex flex-col sm:flex-row items-end gap-4 animate-in fade-in slide-in-from-top-2 duration-200 z-10 relative">
-            <div className="w-full sm:w-[200px]">
-              <Select
-                label="Trade"
-                value={selectedTrade}
-                onChange={(e) => setSelectedTrade(e.target.value)}
-                options={[
-                  { value: "all", label: "All Trades" },
-                  ...TRADES.map(t => ({ value: t, label: t }))
-                ]}
-              />
-            </div>
-            <div className="w-full sm:w-[200px]">
-              <Select
-                label="Location"
-                value={selectedLocation}
-                onChange={(e) => setSelectedLocation(e.target.value)}
-                options={[
-                  { value: "all", label: "All Locations" },
-                  ...LOCATIONS.map(l => ({ value: l, label: l }))
-                ]}
-              />
-            </div>
-            {(selectedTrade !== "all" || selectedLocation !== "all") && (
-              <Button 
-                variant="ghost" 
-                onClick={() => { setSelectedTrade("all"); setSelectedLocation("all"); }}
-                className="text-text-secondary hover:text-text-primary h-10 px-4 mt-auto sm:mb-0 mb-2"
-              >
-                <X size={16} className="mr-2" /> Clear
-              </Button>
-            )}
-          </Card>
-        )}
+
       </div>
 
       {/* Empty State */}
@@ -579,7 +533,7 @@ export default function BenchPage() {
           } : undefined}
           secondaryAction={contractors.length !== 0 ? {
             label: "Clear Filters",
-            onClick: () => { setSearch(""); setStatusFilter("all"); setSelectedTrade("all"); setSelectedLocation("all"); }
+            onClick: () => { setSearch(""); setStatusFilter("all"); setSelectedTrade("all"); setSelectedLocation("all"); setSelectedSkill("all"); setSelectedLocationPref("all"); setSelectedExperience("all"); setSelectedRateType("all"); }
           } : undefined}
         />
       )}
@@ -692,13 +646,167 @@ export default function BenchPage() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-bg-section/50 border-b border-border text-xs font-bold text-text-secondary uppercase tracking-wider">
-                  <th className="p-4 pl-6 rounded-tl-xl whitespace-nowrap">Resource</th>
-                  <th className="p-4 whitespace-nowrap">Primary Skill</th>
-                  <th className="p-4 whitespace-nowrap">Experience</th>
-                  <th className="p-4 whitespace-nowrap">Rate</th>
-                  <th className="p-4 whitespace-nowrap">Location</th>
-                  <th className="p-4 whitespace-nowrap">Location Preference</th>
-                  <th className="p-4 whitespace-nowrap">Status</th>
+                  <th className="p-4 pl-6 rounded-tl-xl whitespace-nowrap">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <div className="flex items-center gap-1.5 cursor-pointer hover:text-text-primary transition-colors select-none">
+                          Resource
+                          {selectedTrade !== "all" ? (
+                            <button onClick={(e) => { e.stopPropagation(); setSelectedTrade("all"); }} className="ml-0.5 text-primary hover:text-red-500 transition-colors"><X size={11} strokeWidth={3} /></button>
+                          ) : (
+                            <Filter size={11} />
+                          )}
+                        </div>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-52 bg-white border border-border/60 shadow-xl rounded-xl p-1">
+                        <DropdownMenuRadioGroup value={selectedTrade} onValueChange={setSelectedTrade}>
+                          <DropdownMenuRadioItem value="all" className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-text-secondary hover:bg-bg-section hover:text-text-primary">All Trades</DropdownMenuRadioItem>
+                          <div className="my-1 border-t border-border/50" />
+                          {TRADES.map(t => (
+                            <DropdownMenuRadioItem key={t} value={t} className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">{t}</DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </th>
+                  <th className="p-4 whitespace-nowrap">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <div className="flex items-center gap-1.5 cursor-pointer hover:text-text-primary transition-colors select-none">
+                          Primary Skill
+                          {selectedSkill !== "all" ? (
+                            <button onClick={(e) => { e.stopPropagation(); setSelectedSkill("all"); }} className="ml-0.5 text-primary hover:text-red-500 transition-colors"><X size={11} strokeWidth={3} /></button>
+                          ) : (
+                            <Filter size={11} />
+                          )}
+                        </div>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-52 bg-white border border-border/60 shadow-xl rounded-xl p-1 max-h-64 overflow-y-auto">
+                        <DropdownMenuRadioGroup value={selectedSkill} onValueChange={setSelectedSkill}>
+                          <DropdownMenuRadioItem value="all" className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-text-secondary hover:bg-bg-section hover:text-text-primary">All Skills</DropdownMenuRadioItem>
+                          <div className="my-1 border-t border-border/50" />
+                          {SKILLS.map(s => (
+                            <DropdownMenuRadioItem key={s} value={s} className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">{s}</DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </th>
+                  <th className="p-4 whitespace-nowrap">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <div className="flex items-center gap-1.5 cursor-pointer hover:text-text-primary transition-colors select-none">
+                          Experience
+                          {selectedExperience !== "all" ? (
+                            <button onClick={(e) => { e.stopPropagation(); setSelectedExperience("all"); }} className="ml-0.5 text-primary hover:text-red-500 transition-colors"><X size={11} strokeWidth={3} /></button>
+                          ) : (
+                            <Filter size={11} />
+                          )}
+                        </div>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-44 bg-white border border-border/60 shadow-xl rounded-xl p-1">
+                        <DropdownMenuRadioGroup value={selectedExperience} onValueChange={setSelectedExperience}>
+                          <DropdownMenuRadioItem value="all" className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-text-secondary hover:bg-bg-section hover:text-text-primary">All Experience</DropdownMenuRadioItem>
+                          <div className="my-1 border-t border-border/50" />
+                          <DropdownMenuRadioItem value="0-2" className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">0 – 2 years</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="3-5" className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">3 – 5 years</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="6-10" className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">6 – 10 years</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="10+" className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">10+ years</DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </th>
+                  <th className="p-4 whitespace-nowrap">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <div className="flex items-center gap-1.5 cursor-pointer hover:text-text-primary transition-colors select-none">
+                          Rate
+                          {selectedRateType !== "all" ? (
+                            <button onClick={(e) => { e.stopPropagation(); setSelectedRateType("all"); }} className="ml-0.5 text-primary hover:text-red-500 transition-colors"><X size={11} strokeWidth={3} /></button>
+                          ) : (
+                            <Filter size={11} />
+                          )}
+                        </div>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-40 bg-white border border-border/60 shadow-xl rounded-xl p-1">
+                        <DropdownMenuRadioGroup value={selectedRateType} onValueChange={setSelectedRateType}>
+                          <DropdownMenuRadioItem value="all" className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-text-secondary hover:bg-bg-section hover:text-text-primary">All Rate Types</DropdownMenuRadioItem>
+                          <div className="my-1 border-t border-border/50" />
+                          <DropdownMenuRadioItem value="hourly" className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">Hourly</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="daily" className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">Daily</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="monthly" className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">Monthly</DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </th>
+                  <th className="p-4 whitespace-nowrap">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <div className="flex items-center gap-1.5 cursor-pointer hover:text-text-primary transition-colors select-none">
+                          Location
+                          {selectedLocation !== "all" ? (
+                            <button onClick={(e) => { e.stopPropagation(); setSelectedLocation("all"); }} className="ml-0.5 text-primary hover:text-red-500 transition-colors"><X size={11} strokeWidth={3} /></button>
+                          ) : (
+                            <Filter size={11} />
+                          )}
+                        </div>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-52 bg-white border border-border/60 shadow-xl rounded-xl p-1 max-h-64 overflow-y-auto">
+                        <DropdownMenuRadioGroup value={selectedLocation} onValueChange={setSelectedLocation}>
+                          <DropdownMenuRadioItem value="all" className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-text-secondary hover:bg-bg-section hover:text-text-primary">All Locations</DropdownMenuRadioItem>
+                          <div className="my-1 border-t border-border/50" />
+                          {LOCATIONS.map(l => (
+                            <DropdownMenuRadioItem key={l} value={l} className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">{l}</DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </th>
+                  <th className="p-4 whitespace-nowrap">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <div className="flex items-center gap-1.5 cursor-pointer hover:text-text-primary transition-colors select-none">
+                          Location Preference
+                          {selectedLocationPref !== "all" ? (
+                            <button onClick={(e) => { e.stopPropagation(); setSelectedLocationPref("all"); }} className="ml-0.5 text-primary hover:text-red-500 transition-colors"><X size={11} strokeWidth={3} /></button>
+                          ) : (
+                            <Filter size={11} />
+                          )}
+                        </div>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-44 bg-white border border-border/60 shadow-xl rounded-xl p-1">
+                        <DropdownMenuRadioGroup value={selectedLocationPref} onValueChange={setSelectedLocationPref}>
+                          <DropdownMenuRadioItem value="all" className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-text-secondary hover:bg-bg-section hover:text-text-primary">All</DropdownMenuRadioItem>
+                          <div className="my-1 border-t border-border/50" />
+                          <DropdownMenuRadioItem value="onsite" className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">Onsite</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="offshore" className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">Offshore</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="both(offshore/onsite)" className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">Both</DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </th>
+                  <th className="p-4 whitespace-nowrap">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <div className="flex items-center gap-1.5 cursor-pointer hover:text-text-primary transition-colors select-none">
+                          Status
+                          {statusFilter !== "all" ? (
+                            <button onClick={(e) => { e.stopPropagation(); setStatusFilter("all"); }} className="ml-0.5 text-primary hover:text-red-500 transition-colors"><X size={11} strokeWidth={3} /></button>
+                          ) : (
+                            <Filter size={11} />
+                          )}
+                        </div>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-40 bg-white border border-border/60 shadow-xl rounded-xl p-1">
+                        <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
+                          <DropdownMenuRadioItem value="all" className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-text-secondary hover:bg-bg-section hover:text-text-primary">All</DropdownMenuRadioItem>
+                          <div className="my-1 border-t border-border/50" />
+                          <DropdownMenuRadioItem value="available" className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">Available</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="assigned" className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">Assigned</DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </th>
                   <th className="p-4 pr-6 rounded-tr-xl text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>

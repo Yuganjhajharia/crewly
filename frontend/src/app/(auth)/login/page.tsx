@@ -80,7 +80,7 @@ function LoginContent() {
       setStep("otp");
       requestOtpMutation.mutate({ email: initialEmail });
     }
-  }, [initialEmail, isNewUser]);
+  }, [initialEmail, isNewUser, requestOtpMutation]);
 
   const handlePasswordLogin = (e: React.FormEvent) => {
     e.preventDefault();

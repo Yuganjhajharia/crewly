@@ -105,7 +105,7 @@ export const proposals = pgTable('proposals', {
 export const notifications = pgTable('notifications', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').references(() => users.id).notNull(),
-  type: text('type').notNull(), // 'booking_request', 'booking_accepted', 'booking_declined', 'proposal_received', 'status_change'
+  type: text('type').notNull(), // 'booking_request', 'booking_accepted', 'booking_declined', 'proposal_received', 'status_change', 'requirement_posted'
   message: text('message').notNull(),
   isRead: boolean('is_read').default(false).notNull(),
   relatedBookingId: integer('related_booking_id').references(() => bookings.id),

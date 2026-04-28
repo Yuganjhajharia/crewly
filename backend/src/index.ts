@@ -1,4 +1,14 @@
 import 'dotenv/config'; // Must be first — loads .env before other modules read process.env
+
+const REQUIRED_ENV = ['DATABASE_URL', 'JWT_SECRET'] as const;
+const OPTIONAL_ENV = ['SMTP_USER', 'SMTP_PASS', 'UPLOADTHING_TOKEN'] as const;
+for (const key of REQUIRED_ENV) {
+  if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
+}
+for (const key of OPTIONAL_ENV) {
+  if (!process.env[key]) console.warn(`[startup] Optional env var not set: ${key}`);
+}
+
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import cookie from '@fastify/cookie';

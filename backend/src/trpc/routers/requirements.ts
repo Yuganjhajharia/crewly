@@ -243,15 +243,13 @@ export const requirementsRouter = router({
 
             // Notify relevant vendors
             if (input.visibility === 'targeted' && input.targetedVendorIds) {
-                // Notify only targeted vendors
-                for (const vendorId of input.targetedVendorIds) {
+                await Promise.all(input.targetedVendorIds.map(async (vendorId) => {
                     await db.insert(notifications).values({
                         userId: vendorId,
                         type: 'requirement_posted' as const,
                         message: `${ctx.user.companyName} has posted a requirement for "${input.title}" that matches your profile.`,
                         relatedRequirementId: newReq.id,
                     });
-                    
                     const [vend] = await db.select().from(users).where(eq(users.id, vendorId));
                     if (vend?.email) {
                         await sendEmail({
@@ -262,36 +260,28 @@ export const requirementsRouter = router({
                                    <p>Please log in to respond to this requirement.</p>`
                         });
                     }
-                }
+                }));
             } else if (input.visibility === 'global' || input.visibility === 'anonymous') {
-                // Notify all vendors
-                const allVendors = await db
-                    .select({ id: users.id, email: users.email })
-                    .from(users)
-                    .where(eq(users.role, 'vendor'));
-
-                // Also notify users with role 'both'
-                const bothUsers = await db
-                    .select({ id: users.id, email: users.email })
-                    .from(users)
-                    .where(eq(users.role, 'both'));
+                const [allVendors, bothUsers] = await Promise.all([
+                    db.select({ id: users.id, email: users.email }).from(users).where(eq(users.role, 'vendor')),
+                    db.select({ id: users.id, email: users.email }).from(users).where(eq(users.role, 'both')),
+                ]);
 
                 const allFilteredVendors = [...allVendors, ...bothUsers]
-                    .filter((v) => v.id !== ctx.user.userId); // Don't notify yourself
+                    .filter((v) => v.id !== ctx.user.userId);
 
                 if (allFilteredVendors.length > 0) {
                     const companyName = input.visibility === 'anonymous'
                         ? 'An anonymous company'
                         : ctx.user.companyName;
 
-                    for (const v of allFilteredVendors) {
+                    await Promise.all(allFilteredVendors.map(async (v) => {
                         await db.insert(notifications).values({
                             userId: v.id,
                             type: 'requirement_posted' as const,
                             message: `${companyName} is looking for "${input.title}". Check if you have matching resources!`,
                             relatedRequirementId: newReq.id,
                         });
-                        
                         if (v.email) {
                             await sendEmail({
                                 to: v.email,
@@ -301,7 +291,7 @@ export const requirementsRouter = router({
                                        <p>Please log in to submit a proposal or check the details.</p>`
                             });
                         }
-                    }
+                    }));
                 }
             }
 
