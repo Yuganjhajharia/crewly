@@ -13,6 +13,7 @@ const updateProfileInput = z.object({
   industry: z.string().optional(),
   website: z.string().optional(),
   location: z.string().optional(),
+  gstNumber: z.string().optional(),
 });
 
 export const usersRouter = router({
@@ -37,6 +38,9 @@ export const usersRouter = router({
           industry: input.industry !== undefined ? input.industry : existingUser.industry,
           website: input.website !== undefined ? input.website : existingUser.website,
           location: input.location !== undefined ? input.location : existingUser.location,
+          gstNumber: input.gstNumber !== undefined
+            ? (input.gstNumber ? input.gstNumber.toUpperCase() : null)
+            : existingUser.gstNumber,
         })
         .where(eq(users.id, ctx.user.userId))
         .returning();
@@ -55,6 +59,7 @@ export const usersRouter = router({
         industry: updatedUser.industry,
         website: updatedUser.website,
         location: updatedUser.location,
+        gstNumber: updatedUser.gstNumber,
         role: updatedUser.role,
         onboardingCompleted: updatedUser.onboardingCompleted,
       };

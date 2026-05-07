@@ -422,7 +422,7 @@ export default function ContractorProfilePage() {
                         <MapPin size={14} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Geography</p>
+                        <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Location</p>
                         <p className="font-bold text-slate-700 text-sm truncate">{contractor.location}</p>
                       </div>
                     </div>

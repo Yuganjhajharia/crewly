@@ -13,6 +13,14 @@ const pool = new Pool({
     max: 10,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 30000,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10000,
+});
+
+// Without this handler, a dropped idle connection (e.g. Neon timing out a TCP
+// connection from its side) emits an unhandled 'error' event and crashes Node.
+pool.on('error', (err) => {
+    console.warn('[pg-pool] idle client error (connection dropped by server):', err.message);
 });
 
 export const db = drizzle(pool, { schema });

@@ -11,7 +11,7 @@ import { sendEmail } from './email';
 export async function runHousekeeping() {
   try {
     const pastDate = new Date();
-    pastDate.setHours(0, 0, 0, 0);
+    pastDate.setUTCHours(0, 0, 0, 0);
 
     const expiredBookings = await db
       .select()
@@ -52,7 +52,11 @@ export async function runHousekeeping() {
     // 3. Send emails concurrently (non-blocking)
     const emailPromises = expiredBookings.map(async (b) => {
       const [cli] = await db.select().from(users).where(eq(users.id, b.clientId));
-      if (cli?.email) {
+      if (!cli) {
+        console.warn(`[housekeeping] Client ${b.clientId} not found for booking ${b.id}`);
+        return;
+      }
+      if (cli.email) {
         return sendEmail({
           to: cli.email,
           subject: 'Booking Automatically Completed',

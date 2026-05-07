@@ -4,7 +4,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost" | "danger";
+  variant?: "primary" | "secondary" | "ghost" | "danger" | "outline";
   size?: "sm" | "md" | "lg";
   children: React.ReactNode;
 }
@@ -27,6 +27,7 @@ export function Button({
           "bg-transparent border border-border text-text-primary hover:bg-bg-main": variant === "secondary",
           "bg-transparent text-text-primary hover:bg-bg-main": variant === "ghost",
           "bg-red-600 text-white hover:bg-red-700": variant === "danger",
+          "bg-transparent border border-primary/20 text-primary hover:bg-primary hover:text-white": variant === "outline",
         },
         {
           "h-9 px-4 text-sm": size === "sm",

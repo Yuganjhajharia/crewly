@@ -12,6 +12,8 @@ interface ResumeViewerProps {
 }
 
 export function ResumeViewer({ isOpen, onClose, resumeUrl, contractorName }: ResumeViewerProps) {
+  const isValidUrl = Boolean(resumeUrl && resumeUrl.trim() && resumeUrl.trim().startsWith('http'));
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -51,18 +53,22 @@ export function ResumeViewer({ isOpen, onClose, resumeUrl, contractorName }: Res
               </div>
 
               <div className="flex items-center gap-3">
-                <Button
-                  variant="ghost"
-                  onClick={() => window.open(resumeUrl, '_blank')}
-                  className="gap-2 hidden sm:flex h-10 px-4 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-primary transition-colors font-semibold"
-                >
-                  <ExternalLink size={16} /> Open in Tab
-                </Button>
-                <a href={resumeUrl} download={`${contractorName.replace(/\s+/g, "_")}_Resume.pdf`} target="_blank" rel="noopener noreferrer">
-                  <Button className="gap-2 h-10 px-5 rounded-xl shadow-md hover:shadow-lg transition-all font-semibold font-sans">
-                    <Download size={16} /> Download PDF
-                  </Button>
-                </a>
+                {isValidUrl && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      onClick={() => window.open(resumeUrl, '_blank')}
+                      className="gap-2 hidden sm:flex h-10 px-4 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-primary transition-colors font-semibold"
+                    >
+                      <ExternalLink size={16} /> Open in Tab
+                    </Button>
+                    <a href={resumeUrl} download={`${contractorName.replace(/\s+/g, "_")}_Resume.pdf`} target="_blank" rel="noopener noreferrer">
+                      <Button className="gap-2 h-10 px-5 rounded-xl shadow-md hover:shadow-lg transition-all font-semibold font-sans">
+                        <Download size={16} /> Download PDF
+                      </Button>
+                    </a>
+                  </>
+                )}
                 <div className="w-[1px] h-8 bg-slate-200 mx-1 hidden sm:block"></div>
                 <button
                   onClick={onClose}
@@ -77,9 +83,9 @@ export function ResumeViewer({ isOpen, onClose, resumeUrl, contractorName }: Res
             {/* Content (PDF Preview Wrapper) */}
             <div className="flex-1 relative w-full h-full p-4 sm:p-6 lg:p-8 bg-[#E5E7EB] overflow-y-auto">
               <div className="mx-auto w-full max-w-4xl h-full min-h-[600px] shadow-xl rounded-xl overflow-hidden bg-white ring-1 ring-slate-900/5">
-                {resumeUrl ? (
+                {isValidUrl ? (
                   <object
-                    data={`${resumeUrl}#toolbar=0&navpanes=0`}
+                    data={`${resumeUrl.trim()}#toolbar=0&navpanes=0`}
                     type="application/pdf"
                     className="w-full h-full bg-white"
                   >
@@ -105,9 +111,9 @@ export function ResumeViewer({ isOpen, onClose, resumeUrl, contractorName }: Res
                     <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mb-6 border border-slate-100">
                       <FileText size={40} className="text-slate-300" />
                     </div>
-                    <p className="text-xl font-bold text-slate-800">No Document Provided</p>
+                    <p className="text-xl font-bold text-slate-800">No Resume Uploaded</p>
                     <p className="text-[15px] text-slate-500 max-w-sm mt-3">
-                      This contractor has not uploaded a resume to their profile yet.
+                      {contractorName} hasn't uploaded a resume to their profile yet.
                     </p>
                   </div>
                 )}

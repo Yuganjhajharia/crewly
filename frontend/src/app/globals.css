@@ -4,32 +4,37 @@
   /* Primary Colors */
   --color-primary: #111111;
   --color-primary-hover: #2A2A2A;
-  --color-brand: #F2E7A1;
+  --color-brand: #DECCB0;           /* light warm tan — soft brownish, less saturated */
 
   /* Secondary Colors */
-  --color-secondary: #DCE7F2;
-  --color-success-bg: #DCE8DD;
-  --color-callout: #F6C7A1;
+  --color-secondary: #D8E8DE;       /* warm sage — replaces cool blue */
+  --color-success-bg: #D8E8DC;
+  --color-callout: #D4956A;         /* warm amber-brown — unifies badge/indicator accents */
 
   /* Accent Colors */
-  --color-warning: #F6E7B8;
+  --color-warning: #F0DFA0;         /* warm amber tint */
   --color-error: #F5C6C6;
-  --color-info: #DCE7F2;
+  --color-info: #EAE4DA;            /* warm parchment — replaces cool blue info */
 
   /* Background Colors */
-  --color-bg-main: #F5F5F5;
-  --color-bg-section: #F4EFE6;
+  --color-bg-main: #FAF7F2;         /* warm off-white — cohesive with beige, no more cool gray */
+  --color-bg-section: #EDE7DC;      /* warm beige — slightly richer */
   --color-bg-card: #FFFFFF;
 
   /* Text Colors */
   --color-text-primary: #111111;
-  --color-text-secondary: #6E6E6E;
-  --color-text-muted: #BDBDBD;
+  --color-text-secondary: #6E6457;  /* warm-tinted secondary text */
+  --color-text-muted: #B8AEA4;      /* warm-tinted muted */
   --color-text-white: #FFFFFF;
-  --color-text-body: #2F2F2F;
+  --color-text-body: #2F2822;       /* warm near-black body text */
 
   /* Border */
-  --color-border: #E7E7E7;
+  --color-border: #E5DDD2;          /* warm-tinted border */
+  --color-border-hover: #C9BFB3;    /* warm-tinted hover */
+
+  /* State */
+  --color-success: #4CAF7D;
+  --color-input: #E5DDD2;           /* warm input border */
 
   /* Font */
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
@@ -103,7 +108,7 @@ a, button, .card-hover-element {
   to   { background-position: 200% 0; }
 }
 .shimmer {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, var(--color-bg-main) 25%, var(--color-border) 50%, var(--color-bg-main) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
@@ -143,24 +148,14 @@ a, button, .card-hover-element {
   background: transparent;
 }
 .scrollbar-elegant::-webkit-scrollbar-thumb {
-  background: #E2E8F0;
+  background: var(--color-border);
   border-radius: 10px;
 }
 .scrollbar-elegant::-webkit-scrollbar-thumb:hover {
-  background: #CBD5E1;
+  background: var(--color-border-hover);
 }
 
-/* Custom Scrollbar */
-.scrollbar-elegant::-webkit-scrollbar {
-  width: 6px;
-}
-.scrollbar-elegant::-webkit-scrollbar-track {
-  background: transparent;
-}
-.scrollbar-elegant::-webkit-scrollbar-thumb {
-  background: #E2E8F0;
-  border-radius: 10px;
-}
-.scrollbar-elegant::-webkit-scrollbar-thumb:hover {
-  background: #CBD5E1;
+/* iOS safe area for mobile bottom nav */
+.pb-safe {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
 }

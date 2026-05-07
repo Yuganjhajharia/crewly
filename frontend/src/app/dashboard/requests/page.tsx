@@ -5,218 +5,197 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc/client";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatCurrency } from "@/lib/utils";
 import {
   Check, X, Calendar, Inbox, Loader2, Clock, Building2,
-  User, ArrowRight, Bell, Filter, ChevronDown, Briefcase,
-  AlertCircle, CheckCircle2, XCircle, IndianRupee, MapPin, Wrench, Mail
+  User, ArrowRight, Briefcase, AlertCircle, CheckCircle2,
+  XCircle, MapPin, Mail, Sparkles,
 } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
-import { formatCurrency } from "@/lib/utils";
-import { useAuth } from "@/store/AuthContext";
 
 export default function RequestsPage() {
   const { data: allBookings = [], isLoading: loadingBookings } = trpc.bookings.getMine.useQuery();
   const { data: myContractors = [], isLoading: loadingContractors } = trpc.contractors.getMine.useQuery();
-  
   const isLoading = loadingBookings || loadingContractors;
 
-  // Vendors only see requests made TO them for their contractors
-  const myBookings = allBookings.filter(b => myContractors.some(c => c.id === b.contractorId));
+  const myBookings = allBookings.filter((b) =>
+    myContractors.some((c) => c.id === b.contractorId)
+  );
 
   const [filter, setFilter] = useState<string>("all");
+  const [negotiatingId, setNegotiatingId] = useState<number | null>(null);
+  const [counterRate, setCounterRate] = useState<string>("");
+  const [counterNote, setCounterNote] = useState<string>("");
   const utils = trpc.useUtils();
 
   const updateStatus = trpc.bookings.updateStatus.useMutation({
-    onSuccess: () => {
-      utils.bookings.getMine.invalidate();
-      utils.contractors.getMine.invalidate();
-      utils.contractors.getAll.invalidate();
-      alert("Status updated successfully")
-    },
-    onError: (err) => {
-      console.error("Mutation failed: ", err);
-      alert("Error: " + err.message);
-    }
+    onSuccess: () => utils.bookings.getMine.invalidate(),
   });
 
   const counterOffer = trpc.bookings.counterOffer.useMutation({
     onSuccess: () => {
       utils.bookings.getMine.invalidate();
-      alert("Counter offer sent successfully");
       setNegotiatingId(null);
     },
-    onError: (err) => {
-      console.error("Mutation failed: ", err);
-      alert("Error: " + err.message);
-    }
   });
 
-  const [negotiatingId, setNegotiatingId] = useState<number | null>(null);
-  const [counterRate, setCounterRate] = useState<string>("");
-  const [counterNote, setCounterNote] = useState<string>("");
+  const handleExtension = trpc.bookings.handleExtension.useMutation({
+    onSuccess: () => utils.bookings.getMine.invalidate(),
+  });
 
-  const pendingBookings = myBookings.filter((b) => b.status === "pending");
+  const pendingBookings = myBookings.filter(
+    (b) => b.status === "pending" || b.extensionStatus === "pending"
+  );
   const confirmedBookings = myBookings.filter((b) => b.status === "confirmed");
   const declinedBookings = myBookings.filter((b) => b.status === "declined");
   const completedBookings = myBookings.filter((b) => b.status === "completed");
 
   const filteredPast = myBookings.filter((b) => {
+    if (b.extensionStatus === "pending") return false;
     if (filter === "all") return b.status !== "pending";
     return b.status === filter;
   });
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh]">
-        <div className="relative">
-          <div className="w-16 h-16 border-4 border-primary/20 rounded-full"></div>
-          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin absolute top-0 left-0"></div>
-        </div>
-        <p className="text-text-secondary font-medium mt-4 animate-pulse">Loading requests...</p>
+      <div className="flex items-center justify-center py-24">
+        <Loader2 className="w-7 h-7 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
+    <div className="max-w-5xl mx-auto space-y-8 pb-12">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 mb-3 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest">
-            <Bell size={14} /> Request Center
-          </div>
-          <h1 className="text-3xl font-bold text-text-primary tracking-tight">Incoming Requests</h1>
-          <p className="text-text-secondary mt-1 text-lg">
-            Review, accept, or decline booking requests from clients.
-          </p>
-        </div>
+      <div>
+        <p className="text-xs font-medium text-text-muted uppercase tracking-widest mb-1">Vendor</p>
+        <h1 className="text-2xl font-semibold text-text-primary tracking-tight">Incoming Requests</h1>
+        <p className="text-sm text-text-secondary mt-1">Review, accept, or decline booking requests from clients</p>
       </div>
 
-      {/* Quick Stats */}
+      {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Pending", count: pendingBookings.length, icon: Clock, color: "text-amber-600", bg: "bg-amber-50", border: "border-amber-200" },
-          { label: "Confirmed", count: confirmedBookings.length, icon: CheckCircle2, color: "text-emerald-600", bg: "bg-emerald-50", border: "border-emerald-200" },
-          { label: "Declined", count: declinedBookings.length, icon: XCircle, color: "text-red-500", bg: "bg-red-50", border: "border-red-200" },
-          { label: "Completed", count: completedBookings.length, icon: Briefcase, color: "text-blue-600", bg: "bg-blue-50", border: "border-blue-200" },
+          { label: "Pending", count: pendingBookings.length, icon: Clock, bg: "bg-warning" },
+          { label: "Confirmed", count: confirmedBookings.length, icon: CheckCircle2, bg: "bg-secondary" },
+          { label: "Declined", count: declinedBookings.length, icon: XCircle, bg: "bg-error" },
+          { label: "Completed", count: completedBookings.length, icon: Briefcase, bg: "bg-info" },
         ].map((stat) => (
-          <Card key={stat.label} className={`flex items-center gap-4 border ${stat.border} ${stat.bg}/30 shadow-sm`}>
-            <div className={`w-12 h-12 ${stat.bg} rounded-xl flex items-center justify-center shrink-0`}>
-              <stat.icon size={22} className={stat.color} />
+          <div key={stat.label} className="bg-bg-section rounded-2xl p-5 border border-border">
+            <div className={`w-9 h-9 ${stat.bg} rounded-xl flex items-center justify-center mb-3`}>
+              <stat.icon size={17} className="text-text-primary" />
             </div>
-            <div>
-              <p className="text-2xl font-bold text-text-primary">{stat.count}</p>
-              <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider">{stat.label}</p>
-            </div>
-          </Card>
+            <p className="text-xl font-semibold text-text-primary">{stat.count}</p>
+            <p className="text-xs text-text-secondary mt-0.5">{stat.label}</p>
+          </div>
         ))}
       </div>
 
-      {/* Pending Requests - Action Required */}
+      {/* Pending */}
       {pendingBookings.length > 0 && (
         <div>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-lg">
-              <AlertCircle size={16} className="text-amber-600" />
-              <span className="text-sm font-bold text-amber-700">Action Required</span>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-warning border border-border rounded-lg">
+              <AlertCircle size={14} className="text-callout" />
+              <span className="text-xs font-medium text-callout">Action Required</span>
             </div>
-            <span className="text-sm text-text-secondary">{pendingBookings.length} pending request{pendingBookings.length !== 1 ? 's' : ''}</span>
+            <span className="text-sm text-text-secondary">
+              {pendingBookings.length} pending request{pendingBookings.length !== 1 ? "s" : ""}
+            </span>
           </div>
 
-          <div className="space-y-6">
-            {pendingBookings.map((booking, index) => (
-              <Card
-                key={booking.id}
-                className="overflow-hidden border-0 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-300 group bg-white"
-              >
-                {/* Top Banner indicating status */}
-                <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 to-amber-500"></div>
-
+          <div className="space-y-5">
+            {pendingBookings.map((booking) => (
+              <Card key={booking.id} className="overflow-hidden border-t-2 border-t-primary">
                 <div className="p-6">
-                  {/* Header Row */}
-                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6 mb-6">
+                  {/* Header row */}
+                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5 mb-5">
                     <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="px-2.5 py-1 bg-amber-100 text-amber-700 text-[10px] font-black uppercase tracking-widest rounded-md border border-amber-200">
-                          Action Required
-                        </div>
-                        <span className="flex items-center gap-1.5 text-xs font-semibold text-text-muted">
-                          <Clock size={13} /> Requested {formatDate(booking.createdAt)}
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                        {booking.extensionStatus === "pending" ? (
+                          <span className="px-2.5 py-1 bg-warning text-callout text-[10px] font-medium uppercase tracking-widest rounded-md border border-border">
+                            Extension Request
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-1 bg-bg-section text-text-secondary text-[10px] font-medium uppercase tracking-widest rounded-md border border-border">
+                            Action Required
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1 text-xs text-text-muted">
+                          <Clock size={12} /> {formatDate(booking.createdAt)}
                         </span>
                       </div>
-
-                      <h3 className="text-xl font-bold text-text-primary mb-2 group-hover:text-primary transition-colors">
-                        {booking.jobTitle}
-                      </h3>
-                      <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary font-medium">
-                        <span className="flex items-center gap-1.5 text-text-primary bg-bg-section px-2.5 py-1 rounded-md border border-border/50">
-                          <Building2 size={14} className="text-primary" />
-                          {booking.clientCompany || 'Unknown Client'}
+                      <h3 className="text-lg font-semibold text-text-primary mb-2">{booking.jobTitle}</h3>
+                      <div className="flex flex-wrap gap-2">
+                        <span className="flex items-center gap-1.5 text-xs text-text-secondary bg-bg-section px-2.5 py-1 rounded-lg border border-border">
+                          <Building2 size={12} className="text-text-muted" />
+                          {booking.clientCompany || "Unknown Client"}
                         </span>
                         {booking.clientEmail && (
-                          <span className="flex items-center gap-1.5 text-text-secondary bg-bg-section px-2.5 py-1 rounded-md border border-border/50">
-                            <Mail size={14} />
+                          <span className="flex items-center gap-1.5 text-xs text-text-secondary bg-bg-section px-2.5 py-1 rounded-lg border border-border">
+                            <Mail size={12} className="text-text-muted" />
                             {booking.clientEmail}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Value Badge */}
-                    <div className="shrink-0 bg-emerald-50 border border-emerald-100 rounded-xl p-4 flex flex-col items-end min-w-[160px]">
-                      <p className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-1">Estimated Value</p>
+                    {/* Estimated value */}
+                    <div className="shrink-0 bg-bg-section border border-border rounded-xl p-4 flex flex-col items-end min-w-[148px]">
+                      <p className="text-[10px] font-medium text-text-muted uppercase tracking-wider mb-1">Est. Value</p>
                       {booking.contractorDayRate ? (() => {
                         const days = Math.max(1, Math.ceil((new Date(booking.endDate).getTime() - new Date(booking.startDate).getTime()) / (1000 * 60 * 60 * 24)));
                         const workDays = Math.max(1, Math.round(days * (5 / 7)));
                         return (
                           <div className="flex flex-col items-end">
-                            <span className="text-2xl font-black text-emerald-700 tracking-tight leading-none">{formatCurrency(booking.contractorDayRate * workDays)}</span>
-                            <span className="text-[10px] font-semibold text-emerald-600/80 mt-1 uppercase tracking-wider">{workDays} work days</span>
+                            <span className="text-xl font-semibold text-text-primary">
+                              {formatCurrency(booking.contractorDayRate * workDays)}
+                            </span>
+                            <span className="text-[10px] text-text-muted mt-0.5">{workDays} work days</span>
                           </div>
                         );
                       })() : (
-                        <span className="text-xl font-bold text-text-muted">TBD</span>
+                        <span className="text-lg font-medium text-text-muted">TBD</span>
                       )}
                     </div>
                   </div>
 
-                  <div className="bg-bg-main/50 p-4 rounded-xl border border-border/40 mb-6 relative">
-                    <div className="absolute top-0 left-4 -translate-y-1/2 bg-white px-2">
-                      <span className="text-[10px] font-black text-text-muted uppercase tracking-widest">Job Description</span>
-                    </div>
-                    <p className="text-text-secondary text-sm leading-relaxed mt-1">
-                      {booking.projectScope}
+                  {/* Scope */}
+                  <div className="bg-bg-section p-4 rounded-xl border border-border mb-5">
+                    <p className="text-[10px] font-medium uppercase tracking-widest text-text-muted mb-1.5">
+                      Job Description
                     </p>
+                    <p className="text-sm text-text-secondary leading-relaxed">{booking.projectScope}</p>
                   </div>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-                    {/* Contractor Match */}
-                    <div className="bg-bg-section rounded-xl p-4 border border-border/50">
-                      <p className="flex items-center gap-1.5 text-[10px] font-black text-text-secondary uppercase tracking-widest mb-3">
-                        <User size={13} /> Requested Resource
+                  {/* Contractor + Timeline */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+                    <div className="bg-bg-section rounded-xl p-4 border border-border">
+                      <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-widest text-text-muted mb-3">
+                        <User size={12} /> Requested Resource
                       </p>
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 bg-white shadow-sm rounded-full flex items-center justify-center border border-border">
-                          <span className="text-primary font-bold text-sm">{(booking.contractorName || '?').charAt(0)}</span>
+                        <div className="w-9 h-9 bg-white rounded-full flex items-center justify-center border border-border shrink-0">
+                          <span className="text-primary font-semibold text-sm">
+                            {(booking.contractorName || "?").charAt(0)}
+                          </span>
                         </div>
-                        <div className="flex-1">
-                          <p className="text-sm font-bold text-text-primary">{booking.contractorName || 'Unknown'}</p>
-                          <div className="flex flex-wrap items-center gap-2 mt-2">
+                        <div>
+                          <p className="text-sm font-medium text-text-primary">{booking.contractorName || "Unknown"}</p>
+                          <div className="flex flex-wrap gap-1.5 mt-1.5">
                             {booking.contractorTrade && (
-                              <span className="px-2 py-0.5 bg-white border border-border shadow-sm rounded-md text-[11px] font-bold text-text-primary tracking-wide">
+                              <span className="px-2 py-0.5 bg-white border border-border rounded text-[11px] text-text-secondary">
                                 {booking.contractorTrade}
                               </span>
                             )}
                             {booking.contractorExperience && (
-                              <span className="px-2 py-0.5 bg-white border border-border shadow-sm rounded-md text-[11px] font-bold text-text-primary tracking-wide">
-                                {booking.contractorExperience} YRS
+                              <span className="px-2 py-0.5 bg-white border border-border rounded text-[11px] text-text-secondary">
+                                {booking.contractorExperience} yrs
                               </span>
                             )}
                             {booking.contractorLocation && (
-                              <span className="px-2 py-0.5 bg-white border border-border shadow-sm rounded-md text-[11px] font-bold text-text-secondary flex items-center gap-1 tracking-wide">
-                                <MapPin size={10} /> {booking.contractorLocation}
+                              <span className="px-2 py-0.5 bg-white border border-border rounded text-[11px] text-text-secondary flex items-center gap-1">
+                                <MapPin size={9} /> {booking.contractorLocation}
                               </span>
                             )}
                           </div>
@@ -224,63 +203,90 @@ export default function RequestsPage() {
                       </div>
                     </div>
 
-                    {/* Timeline */}
-                    <div className="bg-bg-section rounded-xl p-4 border border-border/50 flex flex-col justify-center">
-                      <p className="flex items-center gap-1.5 text-[10px] font-black text-text-secondary uppercase tracking-widest mb-3">
-                        <Calendar size={13} /> Project Timeline
+                    <div className={`bg-bg-section rounded-xl p-4 border flex flex-col justify-center ${booking.extensionStatus === "pending" ? "border-warning" : "border-border"}`}>
+                      <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-widest text-text-muted mb-3">
+                        <Calendar size={12} /> Project Timeline
                       </p>
-                      <div className="flex items-center gap-4">
-                        <div className="flex-1 bg-white border border-border rounded-lg p-2.5 text-center shadow-sm">
-                          <p className="text-[10px] text-text-muted font-bold uppercase tracking-wider mb-1">Start Date</p>
-                          <p className="text-sm font-bold text-text-primary">{formatDate(booking.startDate)}</p>
-                        </div>
-                        <div className="w-4 h-[1px] bg-border/80"></div>
-                        <div className="flex-1 bg-white border border-border rounded-lg p-2.5 text-center shadow-sm">
-                          <p className="text-[10px] text-text-muted font-bold uppercase tracking-wider mb-1">End Date</p>
-                          <p className="text-sm font-bold text-text-primary">{formatDate(booking.endDate)}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Negotiation Block */}
-                  {(booking.negotiatedRate || booking.negotiationNote) && (
-                    <div className="bg-amber-50/50 rounded-xl p-4 border border-amber-200/50 mb-6 flex flex-col gap-3">
-                      <p className="flex items-center gap-1.5 text-[10px] font-black text-amber-700 uppercase tracking-widest mb-1">
-                        <ArrowRight size={13} /> Rate Proposal & Notes
-                      </p>
-                      {booking.negotiatedRate && (
-                        <div className="flex gap-4">
-                          <div className="flex flex-col">
-                            <span className="text-[11px] font-semibold text-text-muted uppercase">Client Proposed Rate</span>
-                            <span className="text-base font-bold text-amber-700">{formatCurrency(booking.negotiatedRate)}</span>
+                      {booking.extensionStatus === "pending" && booking.requestedEndDate ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between bg-white border border-border rounded-lg px-3 py-2 opacity-60">
+                            <span className="text-[10px] text-text-muted">Current End</span>
+                            <span className="text-sm font-medium line-through text-text-secondary">
+                              {formatDate(booking.endDate)}
+                            </span>
                           </div>
-                          <div className="flex flex-col">
-                            <span className="text-[11px] font-semibold text-text-muted uppercase">Original Rate</span>
-                            <span className="text-base font-semibold text-text-secondary line-through">{formatCurrency(booking.contractorDayRate || 0)}</span>
+                          <div className="flex items-center justify-between bg-warning border border-border rounded-lg px-3 py-2">
+                            <span className="text-[10px] text-callout flex items-center gap-1">
+                              <Sparkles size={10} /> Proposed End
+                            </span>
+                            <span className="text-sm font-semibold text-text-primary">
+                              {formatDate(booking.requestedEndDate)}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1 bg-white border border-border rounded-lg p-2.5 text-center">
+                            <p className="text-[10px] text-text-muted mb-1">Start</p>
+                            <p className="text-sm font-medium text-text-primary">{formatDate(booking.startDate)}</p>
+                          </div>
+                          <ArrowRight size={14} className="text-text-muted shrink-0" />
+                          <div className="flex-1 bg-white border border-border rounded-lg p-2.5 text-center">
+                            <p className="text-[10px] text-text-muted mb-1">End</p>
+                            <p className="text-sm font-medium text-text-primary">{formatDate(booking.endDate)}</p>
                           </div>
                         </div>
                       )}
+                    </div>
+                  </div>
+
+                  {/* Extension note */}
+                  {booking.extensionStatus === "pending" && booking.extensionNotes && (
+                    <div className="bg-info p-4 rounded-xl border border-border mb-5">
+                      <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-widest text-text-secondary mb-2">
+                        <AlertCircle size={12} /> Client's Extension Note
+                      </p>
+                      <p className="text-sm text-text-secondary italic">"{booking.extensionNotes}"</p>
+                    </div>
+                  )}
+
+                  {/* Negotiation block */}
+                  {(booking.negotiatedRate || booking.negotiationNote) && (
+                    <div className="bg-warning p-4 rounded-xl border border-border mb-5">
+                      <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-widest text-callout mb-3">
+                        <ArrowRight size={12} /> Rate Proposal
+                      </p>
+                      <div className="flex flex-wrap gap-5 mb-2">
+                        {booking.negotiatedRate && (
+                          <div>
+                            <p className="text-[10px] text-text-muted uppercase mb-0.5">Client Proposed</p>
+                            <p className="text-sm font-semibold text-text-primary">{formatCurrency(booking.negotiatedRate)}</p>
+                          </div>
+                        )}
+                        <div>
+                          <p className="text-[10px] text-text-muted uppercase mb-0.5">Original Rate</p>
+                          <p className="text-sm text-text-secondary line-through">{formatCurrency(booking.contractorDayRate || 0)}</p>
+                        </div>
+                      </div>
                       {booking.negotiationNote && (
-                        <div className="text-sm text-text-secondary bg-white p-3 rounded-lg border border-amber-100">
+                        <div className="text-sm text-text-secondary bg-white p-3 rounded-lg border border-border">
                           {booking.negotiationNote}
                         </div>
                       )}
                     </div>
                   )}
 
+                  {/* Counter offer form */}
                   {negotiatingId === booking.id && (
-                    <div className="bg-primary/5 rounded-xl p-4 border border-primary/20 mb-6 flex flex-col gap-4 animate-in slide-in-from-top-2 duration-300">
-                      <p className="text-sm font-bold text-primary">Make a Counter Offer</p>
-                      <div className="grid grid-cols-2 gap-4">
-                        <Input
-                          label="Counter Rate Amount"
-                          type="number"
-                          placeholder="e.g. 500"
-                          value={counterRate}
-                          onChange={(e) => setCounterRate(e.target.value)}
-                        />
-                      </div>
+                    <div className="bg-bg-section p-4 rounded-xl border border-border mb-5 space-y-3">
+                      <p className="text-sm font-medium text-text-primary">Make a Counter Offer</p>
+                      <Input
+                        label="Counter Rate Amount"
+                        type="number"
+                        placeholder="e.g. 500"
+                        value={counterRate}
+                        onChange={(e) => setCounterRate(e.target.value)}
+                      />
                       <Textarea
                         label="Note to Client"
                         placeholder="Explain your counter offer..."
@@ -288,58 +294,80 @@ export default function RequestsPage() {
                         value={counterNote}
                         onChange={(e) => setCounterNote(e.target.value)}
                       />
-                      <div className="flex gap-3 mt-2">
-                        <Button 
-                          onClick={() => {
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={() =>
                             counterOffer.mutate({
                               bookingId: booking.id,
                               counterOfferRate: parseInt(counterRate),
-                              negotiationNote: counterNote
-                            });
-                          }}
+                              negotiationNote: counterNote,
+                            })
+                          }
                           disabled={counterOffer.isPending || !counterRate}
+                          className="gap-2"
                         >
-                          {counterOffer.isPending ? <Loader2 size={16} className="animate-spin" /> : "Submit Counter Offer"}
+                          {counterOffer.isPending && <Loader2 size={14} className="animate-spin" />}
+                          Submit Counter Offer
                         </Button>
-                        <Button variant="ghost" onClick={() => setNegotiatingId(null)}>Cancel</Button>
+                        <Button variant="ghost" onClick={() => setNegotiatingId(null)}>
+                          Cancel
+                        </Button>
                       </div>
                     </div>
                   )}
 
                   {/* Actions */}
-                  <div className="flex flex-wrap items-center gap-3 pt-6 border-t border-border/50">
-                    <Button
-                      className="flex-[2] gap-2 h-12 shadow-md hover:shadow-lg transition-all font-bold text-sm bg-text-primary text-white hover:bg-black rounded-xl"
-                      disabled={updateStatus.isPending}
-                      onClick={() => updateStatus.mutate({ bookingId: booking.id, status: "confirmed" })}
-                    >
-                      {updateStatus.isPending ? (
-                        <Loader2 size={18} className="animate-spin" />
-                      ) : (
-                        <Check size={18} />
-                      )}
-                      Accept Rate & Request
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      className="flex-1 gap-2 h-12 border border-border shadow-sm hover:border-primary hover:text-primary transition-all font-bold text-sm rounded-xl"
-                      disabled={updateStatus.isPending || negotiatingId === booking.id}
-                      onClick={() => {
-                        setNegotiatingId(booking.id);
-                        setCounterRate(booking.negotiatedRate ? booking.contractorDayRate?.toString() || "" : "");
-                      }}
-                    >
-                      Counter Offer
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      className="flex-1 gap-2 h-12 border border-border shadow-sm hover:border-red-300 hover:text-red-700 hover:bg-red-50 transition-all font-bold text-sm rounded-xl"
-                      disabled={updateStatus.isPending}
-                      onClick={() => updateStatus.mutate({ bookingId: booking.id, status: "declined" })}
-                    >
-                      <X size={18} />
-                      Decline
-                    </Button>
+                  <div className="flex flex-wrap items-center gap-3 pt-5 border-t border-border">
+                    {booking.extensionStatus === "pending" ? (
+                      <>
+                        <Button
+                          className="flex-[2] gap-2"
+                          disabled={handleExtension.isPending}
+                          onClick={() => handleExtension.mutate({ bookingId: booking.id, action: "approve" })}
+                        >
+                          {handleExtension.isPending ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
+                          Approve Extension
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          className="flex-1 gap-2"
+                          disabled={handleExtension.isPending}
+                          onClick={() => handleExtension.mutate({ bookingId: booking.id, action: "reject" })}
+                        >
+                          <X size={15} /> Decline Extension
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          className="flex-[2] gap-2"
+                          disabled={updateStatus.isPending}
+                          onClick={() => updateStatus.mutate({ bookingId: booking.id, status: "confirmed" })}
+                        >
+                          {updateStatus.isPending ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
+                          Accept Request
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          className="flex-1 gap-2"
+                          disabled={updateStatus.isPending || negotiatingId === booking.id}
+                          onClick={() => {
+                            setNegotiatingId(booking.id);
+                            setCounterRate(booking.contractorDayRate?.toString() || "");
+                          }}
+                        >
+                          Counter Offer
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          className="flex-1 gap-2"
+                          disabled={updateStatus.isPending}
+                          onClick={() => updateStatus.mutate({ bookingId: booking.id, status: "declined" })}
+                        >
+                          <X size={15} /> Decline
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </div>
               </Card>
@@ -348,11 +376,11 @@ export default function RequestsPage() {
         </div>
       )}
 
-      {/* Past Requests */}
+      {/* History */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-text-primary">Request History</h2>
-          <div className="flex p-1 bg-bg-section rounded-xl border border-border">
+          <h2 className="text-base font-semibold text-text-primary">Request History</h2>
+          <div className="flex p-1 bg-bg-section rounded-xl border border-border gap-0.5">
             {[
               { id: "all", label: "All" },
               { id: "confirmed", label: "Confirmed" },
@@ -362,10 +390,11 @@ export default function RequestsPage() {
               <button
                 key={f.id}
                 onClick={() => setFilter(f.id)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg capitalize transition-all ${filter === f.id
-                  ? "bg-white text-primary shadow-sm border border-border/50"
-                  : "text-text-secondary hover:text-text-primary"
-                  }`}
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                  filter === f.id
+                    ? "bg-white text-text-primary shadow-sm"
+                    : "text-text-secondary hover:text-text-primary"
+                }`}
               >
                 {f.label}
               </button>
@@ -374,40 +403,38 @@ export default function RequestsPage() {
         </div>
 
         {filteredPast.length > 0 ? (
-          <Card className="overflow-hidden border-border/50 shadow-sm">
+          <Card className="overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left">
                 <thead>
-                  <tr className="bg-bg-section/50 border-b border-border text-xs font-bold text-text-secondary uppercase tracking-wider">
-                    <th className="p-4 pl-6 whitespace-nowrap">Job Title</th>
-                    <th className="p-4 whitespace-nowrap">Resource</th>
-                    <th className="p-4 whitespace-nowrap hidden md:table-cell">Client</th>
-                    <th className="p-4 whitespace-nowrap">Dates</th>
-                    <th className="p-4 whitespace-nowrap">Status</th>
+                  <tr className="bg-bg-section border-b border-border text-xs font-medium text-text-muted uppercase tracking-wider">
+                    <th className="px-5 py-3">Job Title</th>
+                    <th className="px-5 py-3">Resource</th>
+                    <th className="px-5 py-3 hidden md:table-cell">Client</th>
+                    <th className="px-5 py-3">Dates</th>
+                    <th className="px-5 py-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/50">
+                <tbody className="divide-y divide-border">
                   {filteredPast.map((booking) => (
-                    <tr key={booking.id} className="hover:bg-bg-main/50 transition-colors group">
-                      <td className="p-4 pl-6">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
-                            <Briefcase size={15} className="text-primary" />
+                    <tr key={booking.id} className="hover:bg-bg-main/60 transition-colors">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 bg-bg-section rounded-lg flex items-center justify-center shrink-0 border border-border">
+                            <Briefcase size={14} className="text-text-secondary" />
                           </div>
-                          <span className="text-sm font-bold text-text-primary group-hover:text-primary transition-colors">{booking.jobTitle}</span>
+                          <span className="text-sm font-medium text-text-primary">{booking.jobTitle}</span>
                         </div>
                       </td>
-                      <td className="p-4 text-sm font-medium text-text-secondary">{booking.contractorName}</td>
-                      <td className="p-4 text-sm text-text-secondary hidden md:table-cell">{booking.clientCompany || '—'}</td>
-                      <td className="p-4 text-sm text-text-secondary whitespace-nowrap">
+                      <td className="px-5 py-3.5 text-sm text-text-secondary">{booking.contractorName}</td>
+                      <td className="px-5 py-3.5 text-sm text-text-secondary hidden md:table-cell">
+                        {booking.clientCompany || "—"}
+                      </td>
+                      <td className="px-5 py-3.5 text-xs text-text-secondary whitespace-nowrap">
                         {formatDate(booking.startDate)} – {formatDate(booking.endDate)}
                       </td>
-                      <td className="p-4">
-                        <Badge
-                          variant={booking.status as "pending" | "confirmed" | "declined" | "completed" | "cancelled"}
-                        >
-                          {booking.status}
-                        </Badge>
+                      <td className="px-5 py-3.5">
+                        <Badge variant={booking.status as any}>{booking.status}</Badge>
                       </td>
                     </tr>
                   ))}
@@ -416,17 +443,17 @@ export default function RequestsPage() {
             </div>
           </Card>
         ) : (
-          <Card className="flex flex-col items-center justify-center p-12 text-center border-dashed border-2 bg-transparent shadow-none">
-            <div className="w-16 h-16 bg-bg-section rounded-full flex items-center justify-center mb-4">
-              <Inbox size={28} className="text-text-muted" />
+          <div className="flex flex-col items-center justify-center py-16 text-center border-2 border-dashed border-border rounded-2xl">
+            <div className="w-12 h-12 bg-bg-section rounded-2xl flex items-center justify-center mb-3 border border-border">
+              <Inbox size={20} className="text-text-muted" />
             </div>
-            <h3 className="text-lg font-bold text-text-primary mb-1">No request history</h3>
-            <p className="text-text-secondary text-sm max-w-sm">
+            <h3 className="text-base font-semibold text-text-primary mb-1">No request history</h3>
+            <p className="text-sm text-text-secondary max-w-sm">
               {myBookings.length === 0
-                ? "Booking requests from clients will appear here. Make your contractors visible on the marketplace."
+                ? "Booking requests from clients will appear here once your contractors are visible."
                 : "No requests match the selected filter."}
             </p>
-          </Card>
+          </div>
         )}
       </div>
     </div>

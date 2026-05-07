@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea, Autocomplete } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { TRADES, RATE_TYPES, LOCATION_PREFERENCES, AVAILABILITY_TYPES, SKILLS, LOCATIONS } from "@/constants";
+import { TRADES, RATE_TYPES, LOCATION_PREFERENCES, AVAILABILITY_TYPES, SKILLS, LOCATIONS, CURRENCIES } from "@/constants";
 import {
   UserPlus, CheckCircle, ArrowLeft, Loader2,
   ArrowRight, Briefcase, GraduationCap, MapPin,
@@ -15,6 +15,8 @@ import {
 import Link from "next/link";
 import { FileUpload } from "@/components/ui/file-upload";
 import { trpc } from "@/lib/trpc/client";
+
+const DRAFT_KEY = "crewly_add_contractor_draft";
 
 const STEPS = [
   { id: 1, title: "Basic Info", icon: User },
@@ -27,6 +29,7 @@ export default function AddContractorPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const [draftRestored, setDraftRestored] = useState(false);
   const [currentSecondarySkill, setCurrentSecondarySkill] = useState("");
   const [currentLocation, setCurrentLocation] = useState("");
   const [currentCert, setCurrentCert] = useState("");
@@ -47,15 +50,64 @@ export default function AddContractorPage() {
     hourlyRate: "",
     dailyRate: "",
     monthlyRate: "",
+    currency: "INR",
     availabilityType: "immediate" as "immediate" | "scheduled",
     availableFrom: "",
     bio: "",
     resumeUrl: "",
   });
 
+  useEffect(() => {
+    const saved = localStorage.getItem(DRAFT_KEY);
+    if (!saved) return;
+    try {
+      const { formData: savedData, step } = JSON.parse(saved);
+      setFormData(savedData);
+      setCurrentStep(step || 1);
+      setDraftRestored(true);
+    } catch {
+      localStorage.removeItem(DRAFT_KEY);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (formData.name || formData.primarySkill) {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ formData, step: currentStep }));
+    }
+  }, [formData, currentStep]);
+
+  const clearDraft = () => {
+    localStorage.removeItem(DRAFT_KEY);
+    setDraftRestored(false);
+    setCurrentStep(1);
+    setFormData({
+      name: "",
+      trade: TRADES[0] || "Oracle Consultant",
+      primarySkill: "",
+      secondarySkills: [],
+      experienceYears: "",
+      relevantExperience: "",
+      certifications: [],
+      location: "",
+      locationPreference: "both(offshore/onsite)",
+      specificLocations: [],
+      rateType: "daily",
+      rateAmount: "",
+      hourlyRate: "",
+      dailyRate: "",
+      monthlyRate: "",
+      currency: "INR",
+      availabilityType: "immediate",
+      availableFrom: "",
+      bio: "",
+      resumeUrl: "",
+    });
+  };
+
   const utils = trpc.useUtils();
   const createContractor = trpc.contractors.create.useMutation({
     onSuccess: () => {
+      localStorage.removeItem(DRAFT_KEY);
       utils.contractors.getMine.invalidate();
       utils.contractors.getAll.invalidate();
       setSubmitted(true);
@@ -238,6 +290,7 @@ export default function AddContractorPage() {
       hourlyRate: isNaN(hourly) ? undefined : hourly,
       dailyRate: isNaN(daily) ? undefined : daily,
       monthlyRate: isNaN(monthly) ? undefined : monthly,
+      currency: formData.currency,
       availabilityType: formData.availabilityType,
       availableFrom: formData.availabilityType === "scheduled" ? (formData.availableFrom || undefined) : undefined,
       bio: formData.bio,
@@ -249,12 +302,12 @@ export default function AddContractorPage() {
     return (
       <div className="max-w-2xl mx-auto py-16 animate-in fade-in zoom-in slide-in-from-bottom-8 duration-700">
         <Card className="p-12 text-center border-0 shadow-[0_20px_60px_rgb(0,0,0,0.08)] relative overflow-hidden bg-white">
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-500/10 rounded-full blur-[100px] -mr-40 -mt-40 animate-pulse-slow" />
+          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-secondary/30 rounded-full blur-[100px] -mr-40 -mt-40" />
           <div className="absolute bottom-0 left-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -ml-20 -mb-20" />
 
           <div className="relative z-10 flex flex-col items-center">
-            <div className="w-28 h-28 rounded-full flex items-center justify-center mx-auto mb-8 shadow-xl relative backdrop-blur-sm bg-gradient-to-br from-emerald-400 to-emerald-600 border-4 border-white">
-              <div className="absolute inset-0 rounded-full border border-emerald-500/30 animate-ping opacity-20"></div>
+            <div className="w-28 h-28 rounded-full flex items-center justify-center mx-auto mb-8 shadow-xl relative backdrop-blur-sm bg-primary border-4 border-white">
+              <div className="absolute inset-0 rounded-full border border-primary/30 animate-ping opacity-20"></div>
               <CheckCircle size={56} className="text-white drop-shadow-md" strokeWidth={2.5} />
             </div>
 
@@ -294,6 +347,7 @@ export default function AddContractorPage() {
                     hourlyRate: "",
                     dailyRate: "",
                     monthlyRate: "",
+                    currency: "INR",
                     availabilityType: "immediate",
                     availableFrom: "",
                     bio: "",
@@ -318,6 +372,19 @@ export default function AddContractorPage() {
       >
         <ArrowLeft size={16} /> Back to Bench
       </Link>
+
+      {draftRestored && (
+        <div className="flex items-center justify-between bg-warning border border-border text-text-primary text-sm px-4 py-3 rounded-xl animate-in fade-in slide-in-from-top-2">
+          <p className="font-medium">Draft restored — continuing from where you left off.</p>
+          <button
+            type="button"
+            onClick={clearDraft}
+            className="ml-4 text-xs font-bold underline underline-offset-2 hover:text-callout shrink-0"
+          >
+            Start fresh
+          </button>
+        </div>
+      )}
 
       <div className="bg-white rounded-t-2xl shadow-sm border border-border p-6 sm:p-8 relative">
         {/* Progress Bar Background */}
@@ -374,7 +441,7 @@ export default function AddContractorPage() {
 
         {/* Error Display */}
         {error && (
-          <div className="bg-red-50/80 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6 flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
+          <div className="bg-error border border-border text-text-primary text-sm px-4 py-3 rounded-xl mb-6 flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
             <X size={18} className="shrink-0 mt-0.5" />
             <p className="font-medium">{error}</p>
           </div>
@@ -465,7 +532,7 @@ export default function AddContractorPage() {
                     {formData.secondarySkills.map(skill => (
                       <Badge key={skill} variant="default" className="text-xs py-1 px-3 flex items-center gap-1.5 font-medium">
                         {skill}
-                        <button type="button" onClick={() => removeSecondarySkill(skill)} className="hover:text-red-200 focus:outline-none">
+                        <button type="button" onClick={() => removeSecondarySkill(skill)} className="hover:text-callout focus:outline-none">
                           <X size={12} />
                         </button>
                       </Badge>
@@ -515,7 +582,14 @@ export default function AddContractorPage() {
                 <h4 className="text-sm font-bold text-text-primary flex items-center gap-2">
                   <IndianRupee size={16} className="text-primary" /> Pricing
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <Select
+                    label="Currency"
+                    options={CURRENCIES.map(c => ({ value: c.value, label: c.label }))}
+                    value={formData.currency}
+                    onChange={(e) => handleChange("currency", e.target.value)}
+                    required
+                  />
                   <Select
                     label="Rate Type"
                     options={RATE_TYPES.map(r => ({ value: r.value, label: r.label }))}
@@ -524,7 +598,7 @@ export default function AddContractorPage() {
                     required
                   />
                   <Input
-                    label={`Rate Amount (₹ / ${formData.rateType})`}
+                    label={`Rate Amount (${CURRENCIES.find(c => c.value === formData.currency)?.symbol ?? formData.currency} / ${formData.rateType})`}
                     type="number"
                     placeholder={formData.rateType === "hourly" ? "e.g. 1500" : formData.rateType === "daily" ? "e.g. 8000" : "e.g. 180000"}
                     value={formData.rateAmount}
@@ -568,7 +642,7 @@ export default function AddContractorPage() {
                           </div>
                           
                           <div className="relative group">
-                            <span className="absolute left-0 top-1/2 -translate-y-1/2 text-text-muted font-bold text-xs pl-2">₹</span>
+                            <span className="absolute left-0 top-1/2 -translate-y-1/2 text-text-muted font-bold text-xs pl-2">{CURRENCIES.find(c => c.value === formData.currency)?.symbol ?? formData.currency}</span>
                             <input
                               type="number"
                               className="w-full bg-transparent border-none p-0 pl-5 text-sm font-black text-text-primary focus:ring-0 focus:outline-none placeholder:text-text-muted/30"
@@ -635,7 +709,7 @@ export default function AddContractorPage() {
                         {formData.specificLocations.map(loc => (
                           <Badge key={loc} variant="default" className="text-xs py-1 px-3 flex items-center gap-1.5 font-medium">
                             <MapPin size={10} /> {loc}
-                            <button type="button" onClick={() => removeLocation(loc)} className="hover:text-red-200 focus:outline-none">
+                            <button type="button" onClick={() => removeLocation(loc)} className="hover:text-callout focus:outline-none">
                               <X size={12} />
                             </button>
                           </Badge>
@@ -727,7 +801,7 @@ export default function AddContractorPage() {
                     <p className="text-xs font-bold text-primary uppercase tracking-wider mt-0.5">{formData.trade}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-lg font-black text-text-primary">₹{parseInt(formData.rateAmount).toLocaleString('en-IN')}</p>
+                    <p className="text-lg font-black text-text-primary">{CURRENCIES.find(c => c.value === formData.currency)?.symbol ?? formData.currency}{parseInt(formData.rateAmount).toLocaleString('en-IN')}</p>
                     <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest">{getRateLabel()}</p>
                   </div>
                 </div>

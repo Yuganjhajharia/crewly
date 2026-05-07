@@ -80,7 +80,7 @@ function LoginContent() {
       setStep("otp");
       requestOtpMutation.mutate({ email: initialEmail });
     }
-  }, [initialEmail, isNewUser]);
+  }, [initialEmail, isNewUser, requestOtpMutation]);
 
   const handlePasswordLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,7 +120,7 @@ function LoginContent() {
 
         <Card className="p-6 sm:p-10 shadow-sm transition-all duration-300">
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6">
+            <div className="bg-error border border-border text-text-primary text-sm px-4 py-3 rounded-xl mb-6">
               {error}
             </div>
           )}

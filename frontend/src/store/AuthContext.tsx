@@ -13,6 +13,7 @@ type User = {
   industry?: string | null;
   website?: string | null;
   location?: string | null;
+  gstNumber?: string | null;
   onboardingCompleted?: boolean | null;
 };
 
@@ -37,6 +38,8 @@ const AuthContext = createContext<AuthContextType>({
   updateUser: () => { },
   logout: () => { },
 });
+
+export type { User };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -90,14 +93,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem('crewly_active_role');
     
     // Also clear the httpOnly session cookie via backend
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-    const baseUrl = apiUrl.replace(/\/trpc\/?$/, '');
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    // Remove /trpc and any trailing slashes to get the clean base domain
+    const baseUrl = apiUrl.replace(/\/trpc\/?$/, '').replace(/\/+$/, '');
     fetch(`${baseUrl}/trpc/auth.logout`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({}),
-    }).catch(() => {}); // fire-and-forget
+    }).catch((err) => console.warn('[logout] failed to clear server session:', err)); // fire-and-forget
   }, []);
 
   return (

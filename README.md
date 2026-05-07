@@ -1,125 +1,243 @@
-# ?? Crewly - B2B Workforce Allocation Platform
+# Crewly
 
-Crewly is a comprehensive dual-sided marketplace and workforce management platform. It seamlessly connects **Vendors** (agencies with benched contractors/resources) with **Clients** (companies needing specialized talent for projects). 
-
-## ??? Tech Stack
-
-### Frontend (Client Application)
-* **Framework:** Next.js (App Router)
-* **Styling:** Tailwind CSS
-* **State Management:** Zustand
-* **Data Fetching:** tRPC Client & React Query
-* **Icons:** Lucide React
-* **Hosting:** Vercel
-
-### Backend (API Server)
-* **Framework:** Node.js & Fastify
-* **API Paradigm:** tRPC (TypeScript Remote Procedure Call)
-* **Validation:** Zod
-* **Email Services:** Nodemailer (SMTP)
-* **Hosting:** Render
-
-### Database
-* **Database:** PostgreSQL (Hosted on Neon)
-* **ORM:** Drizzle ORM
-* **Schema Management:** Drizzle Kit
+A B2B contractor marketplace connecting **vendors** (staffing agencies) with **clients** (companies hiring contractors).
 
 ---
 
-## ? Core Features & Functions
+## Frontend Stack
 
-### ?? Vendor Portal (Resource Management)
-* **Bench Management:** View and manage full team bench availability.
-* **Onboarding Wizard:** Multi-step fluid form to add new resources/contractors with targeted skills, rates, and experience.
-* **Booking Management:** Receive incoming booking requests; accept, decline, or negotiate terms.
-* **Active Assignments Dashboard:** Track all contractors currently deployed on client projects.
-* **Financial Rollup:** Real-time projected monthly revenue forecasting based on active assigned daily/hourly rates.
-
-### ?? Client Portal (Hiring & Engagement)
-* **Resource Discovery:** Browse the marketplace for available contractors across different vendors.
-* **Booking Engine:** Request to book contractors, define project timelines (Start Date, End Date), and outline scopes.
-* **Request Tracking:** Monitor pending requests and history.
-* **Project Management:** Track **Active & Upcoming Projects** natively.
-* **Spend Analytics:** Estimated monthly expense forecasting based on actively contracted resources.
-
-### ?? Shared & System Features
-* **Hybrid Authentication Accounts:** Users can act strictly as a Client, a Vendor, or **Both** under a single account.
-* **Automated Status Workflows:** Background lifecycle transitions (e.g., auto-marking expired confirmed bookings as 'Completed' and resetting contractor availability).
-* **Notification System:** In-app notifications and corresponding automated Email alerts for booking requests, confirmations, and declines.
-* **CSV Exports:** One-click financial and project data exporting right from the dashboard.
+| What | How |
+|---|---|
+| Framework | Next.js 16 (App Router) |
+| Language | TypeScript |
+| Styling | Tailwind CSS v4 |
+| Components | Custom UI kit (Radix UI primitives) |
+| Animation | Framer Motion |
+| Icons | Lucide React |
+| State | Zustand + React Context (`AuthContext`) |
+| API layer | tRPC v11 + TanStack React Query v5 |
+| Forms | React Hook Form + Zod |
+| File uploads | UploadThing (resumes) |
+| Notifications | react-hot-toast |
+| Data export | ExcelJS (CSV/Excel downloads) |
 
 ---
 
-## ?? Project Structure
+## Frontend Setup
 
-\\\	ext
-crewly/
-+-- backend/
-�   +-- src/
-�   �   +-- db/            # Drizzle ORM schema, migrations, and seed scripts
-�   �   +-- services/      # Business logic (e.g., email.ts)
-�   �   +-- trpc/
-�   �   �   +-- routers/   # tRPC Routers (auth, bookings, contractors, notifications)
-�   �   �   +-- index.ts   # Core router configuration
-�   �   +-- index.ts       # Fastify server entry point
-�   +-- drizzle.config.js  # DB Configuration
-�   +-- package.json
-�
-+-- frontend/
-�   +-- src/
-�   �   +-- app/           # Next.js App Router Pages
-�   �   �   +-- (auth)/    # Login/Signup flows
-�   �   �   +-- (public)/  # Public marketplace & contractor profiles
-�   �   �   +-- dashboard/ # Authenticated Client/Vendor Dashboards
-�   �   +-- components/    # Reusable React components (UI, Layout, Modals)
-�   �   +-- store/         # Zustand & Context State (AuthContext)
-�   �   +-- lib/           # TRPC & Utility functions
-�   +-- package.json
-�
-+-- package.json           # Root Monorepo configuration
-\\\
+### 1. Install dependencies
 
----
-
-## ?? Getting Started (Local Development)
-
-### 1. Prerequisites
-* Node.js (v18+)
-* PostgreSQL Database (Local or Neon)
-
-### 2. Environment Variables
-You will need to create \.env\ files in both \rontend\ and \ackend\ directories.
-
-**Backend (\ackend/.env\):** Required variables including \DATABASE_URL\, \JWT_SECRET\, \SMTP_HOST\, \SMTP_USER\, and \SMTP_PASS\.
-**Frontend (\rontend/.env.local\):** Requires \NEXT_PUBLIC_API_URL\ pointing to the backend tRPC endpoint.
-
-### 3. Installation
-Install dependencies:
-\\\ash
+```bash
+# From root (Turborepo installs everything)
 npm install
+
+# Or frontend only
 cd frontend && npm install
-cd ../backend && npm install
-\\\
+```
 
-### 4. Database Setup
-Push the Drizzle schema to your database:
-\\\ash
+### 2. Environment variables
+
+Create `frontend/.env` (copy from `frontend/.env.example`):
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3001/trpc
+```
+
+In production, point this at your live backend (Render URL).
+
+### 3. Run
+
+```bash
+# From root — starts frontend + backend together
+npm run dev
+
+# Frontend only
+cd frontend && npm run dev
+```
+
+Frontend runs at **http://localhost:3000**
+
+---
+
+## Pages & Routes
+
+### Public (no login required)
+
+| Route | Page |
+|---|---|
+| `/` | Landing page (hero, features, industries, testimonials) |
+| `/how-it-works` | Explainer page |
+| `/browse` | Browse all contractors |
+| `/industries` | Industries overview |
+| `/pricing` | Pricing page |
+| `/about` | About page |
+| `/contact` | Contact page |
+| `/privacy` | Privacy policy |
+| `/terms` | Terms of service |
+| `/login` | Login |
+| `/signup` | Signup (multi-step form with OTP verification) |
+
+### Dashboard (login required)
+
+#### Vendor navigation
+
+| Route | Label |
+|---|---|
+| `/dashboard` | Dashboard overview |
+| `/dashboard/bench` | My Bench (available contractors) |
+| `/dashboard/add-contractor` | Add Resource |
+| `/dashboard/requests` | Incoming Requests |
+| `/dashboard/opportunities` | Job Board (open requirements) |
+| `/dashboard/my-network` | My Network (client connections) |
+| `/dashboard/assignments` | Active Assignments |
+| `/dashboard/earnings` | Earnings |
+
+#### Client navigation
+
+| Route | Label |
+|---|---|
+| `/dashboard` | Dashboard overview |
+| `/dashboard/browse` | Browse Resources |
+| `/dashboard/post-requirement` | Post Requirement |
+| `/dashboard/my-requirements` | My Job Postings |
+| `/dashboard/my-requests` | My Requests |
+| `/dashboard/my-network` | My Network (vendor connections) |
+| `/dashboard/projects` | Active Projects |
+
+#### Shared
+
+| Route | Label |
+|---|---|
+| `/dashboard/notifications` | Notifications |
+| `/dashboard/settings` | Profile & Settings |
+
+---
+
+## Component Structure
+
+```
+frontend/src/
+├── app/                        # Next.js App Router pages
+│   ├── (auth)/                 # Login, Signup
+│   ├── (public)/               # Landing + marketing pages
+│   └── dashboard/              # All authenticated views
+│
+├── components/
+│   ├── ui/                     # Base UI components
+│   │   ├── button.tsx
+│   │   ├── badge.tsx
+│   │   ├── card.tsx
+│   │   ├── input.tsx
+│   │   ├── dropdown-menu.tsx
+│   │   ├── tooltip.tsx
+│   │   ├── skeleton.tsx
+│   │   ├── empty-state.tsx
+│   │   ├── file-upload.tsx
+│   │   ├── notification-ticker.tsx
+│   │   └── Magnetic.tsx
+│   │
+│   ├── layout/                 # Header, Footer
+│   ├── sections/               # Landing page sections (Hero, Features, etc.)
+│   ├── modals/                 # Sheets & modals (OnboardingWizard, ResumeViewer, etc.)
+│   ├── features/               # Feature-specific components (auth, booking)
+│   └── providers/              # SharedProviders (tRPC + React Query setup)
+│
+├── store/
+│   └── AuthContext.tsx         # Auth state — user, token, activeRole
+│
+├── lib/
+│   ├── trpc/                   # tRPC client setup
+│   └── utils.ts                # cn() and helpers
+│
+└── constants/
+    └── index.ts                # TRADES, SKILLS, LOCATIONS, CURRENCIES, etc.
+```
+
+---
+
+## Auth & Roles
+
+Auth state lives in `AuthContext` (`store/AuthContext.tsx`). It exposes:
+
+```ts
+user          // logged-in user object
+token         // JWT (stored in localStorage)
+isLoading     // hydration state
+activeRole    // "vendor" | "client"
+setActiveRole // switch role for dual accounts
+login / logout / updateUser
+```
+
+Users can have one of three roles: **vendor**, **client**, or **both**. Dual-role users can toggle between views with `activeRole`.
+
+---
+
+## API Layer (tRPC)
+
+All data fetching goes through tRPC. The client is set up in `lib/trpc/`. Available routers:
+
+| Router | What it covers |
+|---|---|
+| `auth` | register, login, logout, OTP, onboarding |
+| `users` | profile, settings |
+| `contractors` | bench CRUD, availability, resume upload |
+| `bookings` | request, confirm, decline, extend, complete |
+| `requirements` | post, edit, close requirements |
+| `proposals` | submit / manage proposals to requirements |
+| `connections` | vendor-client network requests |
+| `notifications` | list, mark read |
+
+Usage pattern:
+
+```tsx
+const { data, isLoading } = trpc.contractors.getAll.useQuery();
+const mutation = trpc.bookings.request.useMutation();
+```
+
+---
+
+## Key Constants (`constants/index.ts`)
+
+Pre-defined lists used throughout the UI:
+
+- **`TRADES`** — contractor job types (e.g. SAP Consultant, Electrician, DevOps Engineer)
+- **`SKILLS`** — searchable skill tags (React, AWS, AutoCAD, etc.)
+- **`LOCATIONS`** — 90+ global cities for location fields
+- **`CURRENCIES`** — INR, USD, GBP, EUR, AED, SAR, SGD, AUD, CAD
+- **`RATE_TYPES`** — Hourly / Daily / Monthly
+- **`WORK_MODES`** — Offshore / Onsite / Both
+- **`BOOKING_STATUS`** / **`AVAILABILITY_STATUS`** — status labels + badge colors
+
+---
+
+## Backend (needed to run frontend)
+
+The frontend calls a Fastify backend via tRPC. To run locally:
+
+```bash
+# Backend env: backend/.env
+DATABASE_URL=postgres://user:password@host:5432/crewly
+JWT_SECRET=your-strong-random-secret-here
+```
+
+Generate JWT secret:
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
+
+Push DB schema, then start:
+```bash
 cd backend
-npx drizzle-kit push:pg
-\\\
+npm run db:push
+npm run dev   # runs on http://localhost:3001
+```
 
-### 5. Running the Application
-From the root directory, you can run the provided start script:
-\\\ash
-./start-dev.ps1
-# OR run manually in two terminals:
-# Terminal 1: cd backend && npm run dev
-# Terminal 2: cd frontend && npm run dev
-\\\
+---
 
-## ?? Deployment Strategy
-* **Database:** Connect your Neon database string to your backend.
-* **Backend:** Deploy the Fastify Node.js server via **Render**. Ensure the start command is \
-pm run build && npm run start\.
-* **Frontend:** Deploy the Next.js application via **Vercel**. Ensure \NEXT_PUBLIC_API_URL\ is set to your live Render backend URL.
+## Deployment
 
+| Service | What |
+|---|---|
+| **Vercel** | Frontend — set `NEXT_PUBLIC_API_URL` to the Render backend URL |
+| **Render** | Backend — build: `npm run build`, start: `npm run start` |
+| **Neon** | PostgreSQL database |
