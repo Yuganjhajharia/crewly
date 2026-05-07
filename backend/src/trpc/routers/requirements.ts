@@ -5,6 +5,7 @@ import { requirements, users, notifications, connections } from '../../db/schema
 import { eq, and, inArray, ilike, gte, lte, or, desc, ne } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 import { sendEmail } from '../../services/email';
+import { postToLinkedIn } from '../../services/linkedinService';
 
 export const requirementsRouter = router({
     getRecentActivity: publicProcedure.query(async () => {
@@ -376,6 +377,20 @@ export const requirementsRouter = router({
                     }));
                 }
             }
+
+            const workMode = input.workMode === 'offshore' ? 'Offshore'
+                : input.workMode === 'onsite' ? 'Onsite'
+                : 'Offshore / Onsite';
+            void postToLinkedIn(
+                `📢 New Requirement Posted on Crewlyy!\n` +
+                `🔍 Looking for: ${input.title}\n` +
+                `📍 Location: ${input.targetLocation || 'Open'}\n` +
+                `⏱️ Duration: ${input.tenure || 'Flexible'}\n` +
+                `💰 Budget: ${input.maxBudget ? `${input.maxBudget}/${input.budgetRateType || 'monthly'}` : 'Open to discussion'}\n` +
+                `🌐 Work Mode: ${workMode}\n` +
+                `🔗 www.crewlyy.com/dashboard/opportunities\n` +
+                `#Hiring #Contractors #Staffing #Crewlyy`
+            );
 
             return newReq;
         }),

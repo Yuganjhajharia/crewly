@@ -7,8 +7,7 @@ import { trpc } from "@/lib/trpc/client";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import {
   Briefcase, Calendar, Loader2, CheckCircle, Clock,
-  User, Building2, MapPin, ArrowRight, Award,
-  TrendingUp, Users
+  User, Building2, Award, TrendingUp, Users
 } from "lucide-react";
 import { useMemo } from "react";
 
@@ -35,50 +34,43 @@ export default function AssignmentsPage() {
   const stats = useMemo(() => {
     const totalActive = activeAssignments.length;
     const totalCompleted = completedAssignments.length;
-    const assignedWorkers = myContractors.filter(c => !(c.availabilityType === 'immediate' || c.isAvailable)).length;
+    const assignedWorkers = myContractors.filter(
+      (c) => !(c.availabilityType === "immediate" || c.isAvailable)
+    ).length;
 
-    // Calculate total projected revenue
     const projectedRevenue = activeAssignments.reduce((sum, booking) => {
-      const contractor = myContractors.find(c => c.id === booking.contractorId);
+      const contractor = myContractors.find((c) => c.id === booking.contractorId);
       if (!contractor) return sum;
       const rate = contractor.rateAmount || contractor.dayRate || 0;
-      const rateType = contractor.rateType || 'daily';
+      const rateType = contractor.rateType || "daily";
       const start = new Date(booking.startDate);
       const end = new Date(booking.endDate);
       const days = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
       const workDays = Math.round(days * (5 / 7));
-
-      // Normalize rate to per-day for calculation
       let dailyRate = rate;
-      if (rateType === 'hourly') dailyRate = rate * 8;
-      else if (rateType === 'monthly') dailyRate = Math.round(rate / 22);
-
+      if (rateType === "hourly") dailyRate = rate * 8;
+      else if (rateType === "monthly") dailyRate = Math.round(rate / 22);
       return sum + dailyRate * Math.max(1, workDays);
     }, 0);
 
     return { totalActive, totalCompleted, assignedWorkers, projectedRevenue };
   }, [activeAssignments, completedAssignments, myContractors]);
 
-  // Calculate days remaining or days until start
   const getDaysStatus = (startDate: string | Date, endDate: string | Date) => {
     const start = new Date(startDate);
     const end = new Date(endDate);
     const now = new Date();
-
     start.setHours(0, 0, 0, 0);
     end.setHours(0, 0, 0, 0);
     now.setHours(0, 0, 0, 0);
-
     if (now < start) {
-      const daysUntilStart = Math.ceil((start.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-      return `Starts in ${daysUntilStart} day${daysUntilStart === 1 ? '' : 's'}`;
+      const d = Math.ceil((start.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+      return `Starts in ${d} day${d === 1 ? "" : "s"}`;
     }
-
     const daysLeft = Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    return `${Math.max(0, daysLeft)} day${daysLeft === 1 ? '' : 's'} remaining`;
+    return `${Math.max(0, daysLeft)} day${daysLeft === 1 ? "" : "s"} remaining`;
   };
 
-  // Calculate progress percentage
   const getProgress = (startDate: string | Date, endDate: string | Date) => {
     const start = new Date(startDate).getTime();
     const end = new Date(endDate).getTime();
@@ -90,87 +82,80 @@ export default function AssignmentsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh]">
-        <div className="relative">
-          <div className="w-16 h-16 border-4 border-primary/20 rounded-full"></div>
-          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin absolute top-0 left-0"></div>
-        </div>
-        <p className="text-text-secondary font-medium mt-4 animate-pulse">Loading assignments...</p>
+      <div className="flex items-center justify-center py-24">
+        <Loader2 className="w-7 h-7 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
+    <div className="max-w-6xl mx-auto space-y-8 pb-12">
       {/* Header */}
-      <div>
-        <div className="inline-flex items-center gap-2 px-3 py-1 mb-3 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest">
-          <Briefcase size={14} /> Operations
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-text-muted uppercase tracking-widest mb-1">Operations</p>
+          <h1 className="text-2xl font-semibold text-text-primary tracking-tight">Active Assignments</h1>
+          <p className="text-sm text-text-secondary mt-1">Track contractors currently deployed on client projects</p>
         </div>
-        <h1 className="text-3xl font-bold text-text-primary tracking-tight">Active Assignments</h1>
-        <p className="text-text-secondary mt-1 text-lg">
-          Track your contractors currently deployed on client projects.
-        </p>
       </div>
 
-      {/* Quick Stats */}
+      {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Active", value: stats.totalActive, icon: TrendingUp, bg: "bg-emerald-50", color: "text-emerald-600", border: "border-emerald-200" },
-          { label: "Completed", value: stats.totalCompleted, icon: Award, bg: "bg-blue-50", color: "text-blue-600", border: "border-blue-200" },
-          { label: "Deployed", value: `${stats.assignedWorkers}/${myContractors.length}`, icon: Users, bg: "bg-purple-50", color: "text-purple-600", border: "border-purple-200" },
-          { label: "Projected Revenue", value: formatCurrency(stats.projectedRevenue), icon: TrendingUp, bg: "bg-amber-50", color: "text-amber-600", border: "border-amber-200" },
+          { label: "Active", value: stats.totalActive, icon: TrendingUp, bg: "bg-secondary" },
+          { label: "Completed", value: stats.totalCompleted, icon: Award, bg: "bg-info" },
+          { label: "Deployed", value: `${stats.assignedWorkers}/${myContractors.length}`, icon: Users, bg: "bg-brand" },
+          { label: "Projected Revenue", value: formatCurrency(stats.projectedRevenue), icon: TrendingUp, bg: "bg-warning" },
         ].map((stat) => (
-          <Card key={stat.label} className={`flex items-center gap-4 border ${stat.border} ${stat.bg}/30 shadow-sm`}>
-            <div className={`w-12 h-12 ${stat.bg} rounded-xl flex items-center justify-center shrink-0`}>
-              <stat.icon size={22} className={stat.color} />
+          <div key={stat.label} className="bg-bg-section rounded-2xl p-5 border border-border">
+            <div className={`w-9 h-9 ${stat.bg} rounded-xl flex items-center justify-center mb-3`}>
+              <stat.icon size={17} className="text-text-primary" />
             </div>
-            <div>
-              <p className="text-xl font-bold text-text-primary">{stat.value}</p>
-              <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider">{stat.label}</p>
-            </div>
-          </Card>
+            <p className="text-xl font-semibold text-text-primary">{stat.value}</p>
+            <p className="text-xs text-text-secondary mt-0.5">{stat.label}</p>
+          </div>
         ))}
       </div>
 
       {/* Active Assignments */}
       {activeAssignments.length > 0 ? (
         <div className="space-y-4">
-          {activeAssignments.map((booking, index) => {
-            const contractor = myContractors.find(c => c.id === booking.contractorId);
+          {activeAssignments.map((booking) => {
+            const contractor = myContractors.find((c) => c.id === booking.contractorId);
             const progress = getProgress(booking.startDate, booking.endDate);
             const daysStatus = getDaysStatus(booking.startDate, booking.endDate);
-            const estimatedDays = Math.max(1, Math.round(((new Date(booking.endDate).getTime() - new Date(booking.startDate).getTime()) / (1000 * 60 * 60 * 24)) * (5 / 7)));
-            const contractorRate = contractor ? (contractor.rateAmount || contractor.dayRate || 0) : 0;
-            const rateType = contractor?.rateType || 'daily';
+            const estimatedDays = Math.max(
+              1,
+              Math.round(
+                ((new Date(booking.endDate).getTime() - new Date(booking.startDate).getTime()) /
+                  (1000 * 60 * 60 * 24)) *
+                  (5 / 7)
+              )
+            );
+            const contractorRate = contractor ? contractor.rateAmount || contractor.dayRate || 0 : 0;
+            const rateType = contractor?.rateType || "daily";
             let dailyRate = contractorRate;
-            if (rateType === 'hourly') dailyRate = contractorRate * 8;
-            else if (rateType === 'monthly') dailyRate = Math.round(contractorRate / 22);
+            if (rateType === "hourly") dailyRate = contractorRate * 8;
+            else if (rateType === "monthly") dailyRate = Math.round(contractorRate / 22);
             const estimatedValue = dailyRate * estimatedDays;
 
             return (
-              <Card
-                key={booking.id}
-                className="border-l-4 border-l-emerald-500 hover:shadow-lg transition-all duration-300 overflow-hidden group"
-              >
+              <Card key={booking.id} className="border-l-4 border-l-primary overflow-hidden">
                 <div className="flex flex-col xl:flex-row gap-6">
-                  {/* Main Info */}
                   <div className="flex-1">
                     <div className="flex items-start gap-4 mb-4">
-                      <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center border border-emerald-200 shrink-0">
-                        <Briefcase size={20} className="text-emerald-600" />
+                      <div className="w-11 h-11 bg-bg-section rounded-xl flex items-center justify-center border border-border shrink-0">
+                        <Briefcase size={18} className="text-text-secondary" />
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center gap-3 mb-1">
-                          <h3 className="text-lg font-bold text-text-primary group-hover:text-primary transition-colors">
-                            {booking.jobTitle}
-                          </h3>
+                          <h3 className="text-base font-semibold text-text-primary">{booking.jobTitle}</h3>
                           <Badge variant="confirmed">Active</Badge>
                         </div>
-                        <div className="flex items-center gap-3 text-sm text-text-secondary">
+                        <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
                           <span className="flex items-center gap-1.5">
                             <User size={13} />
-                            <span className="font-semibold">{booking.contractorName}</span>
+                            <span className="font-medium">{booking.contractorName}</span>
                           </span>
                           {booking.clientCompany && (
                             <span className="flex items-center gap-1.5">
@@ -182,58 +167,49 @@ export default function AssignmentsPage() {
                       </div>
                     </div>
 
-                    {/* Progress Bar */}
-                    <div className="pl-16 mb-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold text-text-secondary uppercase tracking-wider">Progress</span>
-                        <span className="text-xs font-bold text-text-primary">{progress}%</span>
+                    {/* Progress */}
+                    <div className="pl-15 mb-4" style={{ paddingLeft: "3.75rem" }}>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs text-text-muted uppercase tracking-wider">Progress</span>
+                        <span className="text-xs font-semibold text-text-primary">{progress}%</span>
                       </div>
-                      <div className="h-2.5 bg-bg-main rounded-full overflow-hidden">
+                      <div className="h-2 bg-bg-section rounded-full overflow-hidden">
                         <div
-                          className="h-full rounded-full transition-all duration-1000 ease-out"
-                          style={{
-                            width: `${progress}%`,
-                            background: progress > 80
-                              ? 'linear-gradient(90deg, #10b981, #059669)'
-                              : progress > 50
-                                ? 'linear-gradient(90deg, #3b82f6, #2563eb)'
-                                : 'linear-gradient(90deg, #f59e0b, #d97706)',
-                          }}
+                          className="h-full bg-primary rounded-full transition-all duration-700"
+                          style={{ width: `${progress}%` }}
                         />
                       </div>
                     </div>
 
-                    {/* Meta Info */}
-                    <div className="flex flex-wrap gap-3 pl-16 text-sm">
-                      <span className="flex items-center gap-1.5 px-3 py-1 bg-bg-section rounded-lg border border-border/50">
-                        <Calendar size={14} className="text-primary" />
-                        <span className="font-medium">{formatDate(booking.startDate)} – {formatDate(booking.endDate)}</span>
+                    {/* Meta */}
+                    <div className="flex flex-wrap gap-2" style={{ paddingLeft: "3.75rem" }}>
+                      <span className="flex items-center gap-1.5 px-3 py-1.5 bg-bg-section rounded-lg border border-border text-xs font-medium text-text-secondary">
+                        <Calendar size={12} className="text-text-muted" />
+                        {formatDate(booking.startDate)} – {formatDate(booking.endDate)}
                       </span>
-                      <span className="flex items-center gap-1.5 px-3 py-1 bg-bg-section rounded-lg border border-border/50">
-                        <Clock size={14} className="text-text-muted" />
-                        <span className="font-medium">{daysStatus}</span>
+                      <span className="flex items-center gap-1.5 px-3 py-1.5 bg-bg-section rounded-lg border border-border text-xs font-medium text-text-secondary">
+                        <Clock size={12} className="text-text-muted" />
+                        {daysStatus}
                       </span>
                       {contractor && (
-                        <span className="flex items-center gap-1.5 px-3 py-1 bg-bg-section rounded-lg border border-border/50">
-                          <span className="font-bold text-text-primary">{formatCurrency(estimatedValue)}</span>
-                          <span className="text-text-muted">est. value</span>
+                        <span className="flex items-center gap-1.5 px-3 py-1.5 bg-bg-section rounded-lg border border-border text-xs font-medium text-text-primary">
+                          {formatCurrency(estimatedValue)} est.
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Action */}
-                  <div className="flex xl:flex-col items-center xl:items-end justify-end gap-3 shrink-0 pl-16 xl:pl-0">
+                  <div className="flex xl:flex-col items-center xl:items-end justify-end gap-3 shrink-0" style={{ paddingLeft: "3.75rem" }}>
                     <Button
                       variant="secondary"
-                      className="gap-2 h-11 px-6 border border-border shadow-sm hover:border-emerald-300 hover:text-emerald-600 hover:bg-emerald-50 transition-all font-bold"
+                      className="gap-2"
                       disabled={updateStatus.isPending}
                       onClick={() => updateStatus.mutate({ bookingId: booking.id, status: "completed" })}
                     >
                       {updateStatus.isPending ? (
-                        <Loader2 size={16} className="animate-spin" />
+                        <Loader2 size={15} className="animate-spin" />
                       ) : (
-                        <CheckCircle size={16} />
+                        <CheckCircle size={15} />
                       )}
                       Mark Complete
                     </Button>
@@ -244,47 +220,48 @@ export default function AssignmentsPage() {
           })}
         </div>
       ) : (
-        <Card className="flex flex-col items-center justify-center p-16 text-center border-dashed border-2 bg-transparent shadow-none">
-          <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center mb-6">
-            <Briefcase size={40} className="text-primary" />
+        <div className="flex flex-col items-center justify-center py-20 text-center border-2 border-dashed border-border rounded-2xl bg-bg-section/30">
+          <div className="w-14 h-14 bg-bg-section rounded-2xl flex items-center justify-center mb-4 border border-border">
+            <Briefcase size={24} className="text-text-muted" />
           </div>
-          <h3 className="text-2xl font-bold text-text-primary mb-2">No active assignments</h3>
-          <p className="text-text-secondary max-w-md mb-6 text-lg">
-            When you accept booking requests, your active deployments will appear here with progress tracking.
+          <h3 className="text-base font-semibold text-text-primary mb-1">No active assignments</h3>
+          <p className="text-sm text-text-secondary max-w-sm">
+            When you accept booking requests, deployments will appear here with progress tracking.
           </p>
-        </Card>
+        </div>
       )}
 
       {/* Completed History */}
       {completedAssignments.length > 0 && (
         <div>
-          <h2 className="text-lg font-bold text-text-primary mb-4 flex items-center gap-2">
-            <Award size={20} className="text-blue-600" /> Completed Assignments
-          </h2>
-          <Card className="overflow-hidden border-border/50 shadow-sm">
+          <div className="flex items-center gap-2 mb-4">
+            <Award size={17} className="text-text-secondary" />
+            <h2 className="text-base font-semibold text-text-primary">Completed Assignments</h2>
+          </div>
+          <Card className="overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left">
                 <thead>
-                  <tr className="bg-bg-section/50 border-b border-border text-xs font-bold text-text-secondary uppercase tracking-wider">
-                    <th className="p-4 pl-6 whitespace-nowrap">Job Title</th>
-                    <th className="p-4 whitespace-nowrap">Resource</th>
-                    <th className="p-4 whitespace-nowrap hidden md:table-cell">Client</th>
-                    <th className="p-4 whitespace-nowrap">Duration</th>
-                    <th className="p-4 whitespace-nowrap">Status</th>
+                  <tr className="bg-bg-section border-b border-border text-xs font-medium text-text-muted uppercase tracking-wider">
+                    <th className="px-5 py-3">Job Title</th>
+                    <th className="px-5 py-3">Resource</th>
+                    <th className="px-5 py-3 hidden md:table-cell">Client</th>
+                    <th className="px-5 py-3">Duration</th>
+                    <th className="px-5 py-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/50">
+                <tbody className="divide-y divide-border">
                   {completedAssignments.map((booking) => (
-                    <tr key={booking.id} className="hover:bg-bg-main/50 transition-colors">
-                      <td className="p-4 pl-6">
-                        <span className="text-sm font-bold text-text-primary">{booking.jobTitle}</span>
+                    <tr key={booking.id} className="hover:bg-bg-main/60 transition-colors">
+                      <td className="px-5 py-3.5 text-sm font-medium text-text-primary">{booking.jobTitle}</td>
+                      <td className="px-5 py-3.5 text-sm text-text-secondary">{booking.contractorName}</td>
+                      <td className="px-5 py-3.5 text-sm text-text-secondary hidden md:table-cell">
+                        {booking.clientCompany || "—"}
                       </td>
-                      <td className="p-4 text-sm text-text-secondary font-medium">{booking.contractorName}</td>
-                      <td className="p-4 text-sm text-text-secondary hidden md:table-cell">{booking.clientCompany || '—'}</td>
-                      <td className="p-4 text-sm text-text-secondary whitespace-nowrap">
+                      <td className="px-5 py-3.5 text-sm text-text-secondary whitespace-nowrap">
                         {formatDate(booking.startDate)} – {formatDate(booking.endDate)}
                       </td>
-                      <td className="p-4">
+                      <td className="px-5 py-3.5">
                         <Badge variant="completed">Completed</Badge>
                       </td>
                     </tr>

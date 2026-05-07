@@ -7,7 +7,7 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { RATE_TYPES, LOCATION_PREFERENCES } from "@/constants";
 import {
-  FilePlus, CheckCircle, ArrowLeft, Loader2,
+  CheckCircle, ArrowLeft, Loader2,
   ArrowRight, Briefcase, GraduationCap, MapPin,
   IndianRupee, Check, X, Clock, Globe,
   FileText, Building, Users, Eye, Network
@@ -158,10 +158,10 @@ export default function PostRequirementPage() {
     return (
       <div className="max-w-3xl mx-auto py-12 px-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <Card className="text-center py-16 px-8 bg-white border-0 shadow-xl overflow-hidden relative">
-          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-400 to-teal-500"></div>
-          <div className="w-24 h-24 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-6 relative">
-            <div className="absolute inset-0 bg-emerald-100 rounded-full animate-ping opacity-20"></div>
-            <CheckCircle size={48} className="text-emerald-500" />
+          <div className="absolute top-0 left-0 w-full h-2 bg-primary"></div>
+          <div className="w-24 h-24 bg-secondary rounded-full flex items-center justify-center mx-auto mb-6 relative">
+            <div className="absolute inset-0 bg-secondary rounded-full animate-ping opacity-20"></div>
+            <CheckCircle size={48} className="text-success" />
           </div>
           <h2 className="text-3xl font-black tracking-tight text-text-primary mb-3">
             Requirement Posted!
@@ -201,11 +201,9 @@ export default function PostRequirementPage() {
   return (
     <div className="max-w-4xl mx-auto pb-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="mb-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 mb-3 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest">
-          <FilePlus size={14} /> New Post
-        </div>
-        <h1 className="text-3xl font-bold text-text-primary tracking-tight">Post a Requirement</h1>
-        <p className="text-text-secondary mt-1 text-lg">
+        <p className="text-xs font-medium text-text-muted uppercase tracking-widest mb-1">Client</p>
+        <h1 className="text-2xl font-semibold text-text-primary tracking-tight">Post a Requirement</h1>
+        <p className="text-sm text-text-secondary mt-1">
           Broadcast your talent needs to verified vendors on the marketplace.
         </p>
       </div>
@@ -265,15 +263,15 @@ export default function PostRequirementPage() {
             {/* Form Content */}
             <div className="p-6 md:p-8">
               {error && (
-                <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium flex items-center justify-between">
+                <div className="mb-6 p-4 rounded-xl bg-error border border-border text-text-primary text-sm font-medium flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-full bg-red-100 flex items-center justify-center shrink-0">
-                      <X size={12} className="text-red-700" />
+                    <div className="w-5 h-5 rounded-full bg-white/60 flex items-center justify-center shrink-0">
+                      <X size={12} className="text-text-primary" />
                     </div>
                     {error}
                   </div>
                   <button onClick={() => setError("")}>
-                    <X size={16} className="text-red-700/50 hover:text-red-700" />
+                    <X size={16} className="text-text-muted hover:text-text-primary" />
                   </button>
                 </div>
               )}
@@ -401,7 +399,7 @@ export default function PostRequirementPage() {
                             <button
                               type="button"
                               onClick={() => handleRemoveSkill(skill)}
-                              className="text-text-muted hover:text-red-500 bg-bg-main hover:bg-red-50 rounded-md p-0.5 transition-colors"
+                              className="text-text-muted hover:text-callout bg-bg-main hover:bg-error rounded-md p-0.5 transition-colors"
                             >
                               <X size={14} />
                             </button>
@@ -556,14 +554,14 @@ export default function PostRequirementPage() {
                             <Users size={14} className="text-primary" /> {formData.headcount} needed
                           </span>
                           <span className="flex items-center gap-1.5 bg-white px-2 py-1 rounded-md border border-border">
-                            <Clock size={14} className="text-amber-500" /> {formData.tenure || 'Flexible tenure'}
+                            <Clock size={14} className="text-callout" /> {formData.tenure || 'Flexible tenure'}
                           </span>
                           <span className="flex items-center gap-1.5 bg-white px-2 py-1 rounded-md border border-border">
-                            <IndianRupee size={14} className="text-emerald-500" /> Max {formData.maxBudget}/{RATE_TYPES.find(t => t.value === formData.budgetRateType)?.label.toLowerCase()}
+                            <IndianRupee size={14} className="text-success" /> Max {formData.maxBudget}/{RATE_TYPES.find(t => t.value === formData.budgetRateType)?.label.toLowerCase()}
                           </span>
                         </div>
                       </div>
-                      <Badge variant="available" className="text-xs uppercase px-3 py-1 bg-primary/10 text-primary border-primary/20">
+                      <Badge variant="available" className="text-xs uppercase px-3 py-1">
                         {formData.visibility === 'network' ? 'Network only' : `${formData.visibility} visibility`}
                       </Badge>
                     </div>

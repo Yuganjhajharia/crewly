@@ -41,6 +41,7 @@ export const contractors = pgTable('contractors', {
   monthlyRate: integer('monthly_rate'),
   availabilityType: text('availability_type'), // 'immediate', 'scheduled'
   availableFrom: timestamp('available_from'),
+  currency: text('currency'), // 'INR', 'USD', 'GBP', etc.
   resumeUrl: text('resume_url'),
   bio: text('bio'),
   createdAt: timestamp('created_at').defaultNow().notNull(),

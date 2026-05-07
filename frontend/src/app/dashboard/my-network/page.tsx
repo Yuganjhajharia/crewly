@@ -115,8 +115,8 @@ export default function MyNetworkPage() {
         <div
           className={`p-3 rounded-md text-sm ${
             toast.type === "success"
-              ? "bg-success-bg text-green-800"
-              : "bg-error text-red-800"
+              ? "bg-secondary text-success"
+              : "bg-error text-text-primary"
           }`}
         >
           {toast.text}
@@ -198,7 +198,7 @@ export default function MyNetworkPage() {
                         )}
                       </div>
                       <div className="flex items-center gap-2 mt-2">
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-secondary text-success border border-border">
                           {c.initiatedBy === (isVendor ? "vendor" : "client") ? "You connected" : "They connected"}
                         </span>
                         <span className="text-[10px] text-text-muted">
@@ -267,10 +267,10 @@ function PendingIncomingSection({
   if (requests.length === 0) return null;
 
   return (
-    <Card className="border border-amber-200">
+    <Card className="border border-warning">
       <div className="flex items-center gap-3 mb-5">
-        <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center shrink-0">
-          <Clock size={18} className="text-amber-600" />
+        <div className="w-10 h-10 bg-warning rounded-xl flex items-center justify-center shrink-0">
+          <Clock size={18} className="text-callout" />
         </div>
         <div>
           <h3 className="text-base font-semibold text-text-primary">
@@ -344,10 +344,10 @@ function PendingOutgoingSection({
   if (requests.length === 0) return null;
 
   return (
-    <Card className="border border-amber-200">
+    <Card className="border border-warning">
       <div className="flex items-center gap-3 mb-5">
-        <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center shrink-0">
-          <Clock size={18} className="text-amber-600" />
+        <div className="w-10 h-10 bg-warning rounded-xl flex items-center justify-center shrink-0">
+          <Clock size={18} className="text-callout" />
         </div>
         <div>
           <h3 className="text-base font-semibold text-text-primary">
@@ -416,13 +416,13 @@ function useDebounced(value: string, delay = 300) {
   return debounced;
 }
 
-const AVATAR_GRADIENTS = [
-  "from-indigo-400 to-purple-500",
-  "from-emerald-400 to-teal-500",
-  "from-amber-400 to-orange-500",
-  "from-rose-400 to-pink-500",
-  "from-sky-400 to-blue-500",
-  "from-violet-400 to-fuchsia-500",
+const AVATAR_COLORS = [
+  "bg-primary",
+  "bg-callout",
+  "bg-success",
+  "bg-text-secondary",
+  "bg-primary",
+  "bg-callout",
 ];
 
 function getInitials(name: string) {
@@ -432,17 +432,17 @@ function getInitials(name: string) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function getGradient(name: string) {
+function getAvatarColor(name: string) {
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
-  return AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length];
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
 function CompanyAvatar({ name, size = 44 }: { name: string; size?: number }) {
-  const gradient = getGradient(name);
+  const color = getAvatarColor(name);
   return (
     <div
-      className={`rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center shrink-0 shadow-sm`}
+      className={`rounded-xl ${color} flex items-center justify-center shrink-0 shadow-sm`}
       style={{ width: size, height: size }}
     >
       <span className="text-white font-bold text-[13px] tracking-wide">
@@ -523,13 +523,13 @@ function HintState({ icon: Icon, message }: { icon: React.ElementType; message: 
 function StatusPill({ status }: { status: string }) {
   const map: Record<string, { bg: string; text: string; label: string }> = {
     approved: {
-      bg: "bg-emerald-50 border-emerald-100",
-      text: "text-emerald-700",
+      bg: "bg-secondary border-border",
+      text: "text-success",
       label: "Connected",
     },
     pending: {
-      bg: "bg-amber-50 border-amber-100",
-      text: "text-amber-700",
+      bg: "bg-warning border-border",
+      text: "text-callout",
       label: "Pending",
     },
     rejected: {
@@ -590,7 +590,7 @@ function AddClientModal({
 
       <div className="mt-4">
         {searchQuery.isError && (
-          <div className="p-3 rounded-md text-sm bg-red-50 text-red-700 border border-red-100">
+          <div className="p-3 rounded-md text-sm bg-error text-text-primary border border-border">
             {searchQuery.error.message}
           </div>
         )}
@@ -669,7 +669,7 @@ function AddVendorModal({
 
       <div className="mt-4">
         {searchQuery.isError && (
-          <div className="p-3 rounded-md text-sm bg-red-50 text-red-700 border border-red-100">
+          <div className="p-3 rounded-md text-sm bg-error text-text-primary border border-border">
             {searchQuery.error.message}
           </div>
         )}
@@ -746,9 +746,9 @@ function ResultRow({
 
         {showGST &&
           (match.gstNumber ? (
-            <div className="inline-flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-100">
-              <ShieldCheck size={11} className="text-emerald-600" />
-              <span className="text-[10px] font-bold text-emerald-700 tracking-wide">
+            <div className="inline-flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-md bg-secondary border border-border">
+              <ShieldCheck size={11} className="text-success" />
+              <span className="text-[10px] font-bold text-success tracking-wide">
                 GST · {match.gstNumber}
               </span>
             </div>
@@ -883,11 +883,11 @@ function ConnectionInfoSheet({
                     </div>
                   )}
                   {connection.otherGST && (
-                    <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-50 border border-emerald-100">
-                      <ShieldCheck size={15} className="text-emerald-600 shrink-0" />
+                    <div className="flex items-center gap-3 p-3 rounded-xl bg-secondary border border-border">
+                      <ShieldCheck size={15} className="text-success shrink-0" />
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600">GST Verified</p>
-                        <p className="text-sm text-emerald-800 font-bold tracking-wider">{connection.otherGST}</p>
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-success">GST Verified</p>
+                        <p className="text-sm text-text-primary font-bold tracking-wider">{connection.otherGST}</p>
                       </div>
                     </div>
                   )}
@@ -928,7 +928,7 @@ function ConnectionInfoSheet({
                             <p className="text-sm font-semibold text-text-primary group-hover:text-primary transition-colors truncate">{req.title}</p>
                             <div className="flex items-center gap-2 mt-1 flex-wrap">
                               {req.maxBudget && (
-                                <span className="inline-flex items-center gap-0.5 text-xs text-emerald-700 font-medium">
+                                <span className="inline-flex items-center gap-0.5 text-xs text-success font-medium">
                                   <IndianRupee size={11} />
                                   {req.maxBudget.toLocaleString()}/{req.budgetRateType}
                                 </span>
@@ -974,7 +974,7 @@ function ConnectionInfoSheet({
               <button
                 onClick={() => onRemove(connection.id)}
                 disabled={isRemoving}
-                className="w-full flex items-center justify-center gap-2 h-10 rounded-xl border border-red-200 bg-red-50 text-red-600 text-sm font-semibold hover:bg-red-100 hover:border-red-300 transition-colors disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 h-10 rounded-xl border border-border bg-error text-text-primary text-sm font-semibold hover:bg-error/70 transition-colors disabled:opacity-50"
               >
                 {isRemoving ? (
                   <Loader2 size={15} className="animate-spin" />

@@ -18,6 +18,7 @@ import { createContext } from './trpc/trpc';
 import { db } from './db';
 import { sql } from 'drizzle-orm';
 import { runHousekeeping } from './services/housekeeping';
+import { startWeeklyCron } from './cron/weeklyTrends';
 
 // Keep Neon DB compute alive by pinging every 4 minutes
 // Neon free-tier auto-suspends after 5 min of inactivity
@@ -48,6 +49,7 @@ setTimeout(() => {
     await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS industry TEXT`);
     await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS website TEXT`);
     await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS location TEXT`);
+    await db.execute(sql`ALTER TABLE contractors ADD COLUMN IF NOT EXISTS currency TEXT`);
     await db.execute(sql`
       CREATE TABLE IF NOT EXISTS notifications (
         id SERIAL PRIMARY KEY,
@@ -95,6 +97,7 @@ const start = async () => {
     const port = parseInt(process.env.PORT || '3001', 10);
     await fastify.listen({ port, host: '0.0.0.0' });
     console.log(`Server listening on http://0.0.0.0:${port}`);
+    startWeeklyCron();
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);

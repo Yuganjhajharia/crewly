@@ -3,6 +3,7 @@ import { router, publicProcedure, protectedProcedure } from '../trpc';
 import { db } from '../../db';
 import { contractors, users } from '../../db/schema';
 import { eq, and, ilike, inArray, gte, lte, or, sql } from 'drizzle-orm';
+import { postToLinkedIn } from '../../services/linkedinService';
 
 export const contractorsRouter = router({
   getAll: publicProcedure
@@ -177,6 +178,7 @@ export const contractorsRouter = router({
       monthlyRate: z.number().optional(),
       availabilityType: z.enum(['immediate', 'scheduled']).default('immediate'),
       availableFrom: z.string().optional(), // ISO date string
+      currency: z.string().optional(),
       bio: z.string().min(1, 'Bio is required').max(5000),
       resumeUrl: z.string().min(1, 'Resume is required'),
     }))
@@ -201,6 +203,7 @@ export const contractorsRouter = router({
         monthlyRate: input.monthlyRate,
         availabilityType: input.availabilityType,
         availableFrom: input.availableFrom ? new Date(input.availableFrom) : null,
+        currency: input.currency || null,
         bio: input.bio || '',
         resumeUrl: input.resumeUrl || null,
         // Legacy fields - populate for backward compat
@@ -208,6 +211,22 @@ export const contractorsRouter = router({
         dayRate: input.rateType === 'daily' ? input.rateAmount : null,
         isAvailable: input.availabilityType === 'immediate',
       }).returning();
+
+      const skills = [input.primarySkill, ...(input.secondarySkills || [])].join(', ');
+      const workMode = input.locationPreference === 'offshore' ? 'Offshore'
+        : input.locationPreference === 'onsite' ? 'Onsite'
+        : 'Offshore / Onsite';
+      const currency = input.currency || 'INR';
+      void postToLinkedIn(
+        `🚀 New Contractor Available on Crewlyy!\n` +
+        `👤 Role: ${input.trade}\n` +
+        `📍 Location: ${input.location}\n` +
+        `💼 Skills: ${skills}\n` +
+        `💰 Rate: ${input.rateAmount} ${currency}/${input.rateType}\n` +
+        `🌐 Work Mode: ${workMode}\n` +
+        `🔗 www.crewlyy.com/browse\n` +
+        `#Staffing #Contractors #Crewlyy`
+      );
 
       return newContractor;
     }),

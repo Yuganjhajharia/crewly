@@ -110,7 +110,7 @@ export function SignupForm() {
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
-          className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-8"
+          className="w-20 h-20 bg-secondary text-success rounded-full flex items-center justify-center mx-auto mb-8"
         >
           <Check size={40} />
         </motion.div>
@@ -141,9 +141,9 @@ export function SignupForm() {
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-red-50 border border-red-100 text-red-600 text-sm px-4 py-3 rounded-xl flex items-center gap-2"
+            className="bg-error border border-border text-text-primary text-sm px-4 py-3 rounded-xl flex items-center gap-2"
           >
-            <div className="w-1.5 h-1.5 bg-red-600 rounded-full animate-pulse" />
+            <div className="w-1.5 h-1.5 bg-text-primary rounded-full animate-pulse" />
             {error}
           </motion.div>
         )}

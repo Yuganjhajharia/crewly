@@ -293,7 +293,7 @@ function BookingPageContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] pb-20">
+    <div className="min-h-screen bg-bg-main pb-20">
       <div className="h-48 w-full bg-gradient-to-r from-primary/10 via-primary/5 to-transparent absolute top-0 left-0 pointer-events-none border-b border-border/50" />
 
       <div className="max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8 py-10 relative z-10">
@@ -332,7 +332,7 @@ function BookingPageContent() {
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="bg-red-50 border border-red-200 text-red-700 text-sm px-5 py-4 rounded-xl flex items-start gap-3 mb-6 overflow-hidden"
+                      className="bg-error border border-border text-text-primary text-sm px-5 py-4 rounded-xl flex items-start gap-3 mb-6 overflow-hidden"
                     >
                       <AlertCircle size={18} className="shrink-0 mt-0.5" />
                       <div>
@@ -520,7 +520,7 @@ function BookingPageContent() {
                             </div>
                             <div
                               className={`w-12 h-6 rounded-full transition-colors flex items-center px-1 relative shrink-0 ml-4 ${
-                                proposeRate ? "bg-primary" : "bg-slate-300"
+                                proposeRate ? "bg-primary" : "bg-bg-section"
                               }`}
                             >
                               <div
@@ -556,7 +556,7 @@ function BookingPageContent() {
                                     onChange={(e) => handleChange("negotiationNote", e.target.value)}
                                     className="bg-white resize-none"
                                   />
-                                  <div className="flex items-start gap-2 bg-blue-50 text-blue-800 p-3 rounded-lg text-sm">
+                                  <div className="flex items-start gap-2 bg-info text-text-primary p-3 rounded-lg text-sm">
                                     <AlertCircle size={16} className="mt-0.5 shrink-0" />
                                     <p>
                                       Vendors reserve the right to accept, decline, or counter your
@@ -627,7 +627,7 @@ function BookingPageContent() {
               transition={{ delay: 0.2 }}
             >
               <div className="relative group">
-                <div className="absolute -inset-1 bg-gradient-to-r from-primary to-blue-600 rounded-[2rem] blur opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200" />
+                <div className="absolute -inset-1 bg-primary rounded-[2rem] blur opacity-10 group-hover:opacity-20 transition duration-1000 group-hover:duration-200" />
                 <Card className="relative p-7 border border-white/40 shadow-2xl bg-white/90 backdrop-blur-2xl rounded-[1.75rem]">
                   <div className="absolute top-6 right-6">
                     <span className="relative flex h-3 w-3">
@@ -647,7 +647,7 @@ function BookingPageContent() {
                   </h3>
 
                   <div className="flex items-center gap-4 mb-6">
-                    <div className="w-16 h-16 bg-gradient-to-br from-primary/10 to-blue-500/10 border border-primary/20 rounded-2xl flex items-center justify-center shadow-inner">
+                    <div className="w-16 h-16 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center shadow-inner">
                       <span className="text-2xl font-black text-primary">
                         {contractor.name
                           .split(" ")

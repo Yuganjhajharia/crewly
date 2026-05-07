@@ -7,7 +7,7 @@ import { formatCurrency } from "@/lib/utils";
 import Link from "next/link";
 import {
   Plus, Search, Edit, Loader2,
-  Users, Filter, MapPin, Briefcase,
+  Filter, MapPin, Briefcase,
   Download, LayoutGrid, List,
   Clock, Globe, Upload, FileSpreadsheet, AlertCircle, CheckCircle, X
 } from "lucide-react";
@@ -447,11 +447,9 @@ export default function BenchPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 mb-3 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest">
-            <Users size={14} /> Global Roster
-          </div>
-          <h1 className="text-3xl font-bold text-text-primary tracking-tight">My Bench</h1>
-          <p className="text-text-secondary mt-1 text-lg">
+          <p className="text-xs font-medium text-text-muted uppercase tracking-widest mb-1">Vendor</p>
+          <h1 className="text-2xl font-semibold text-text-primary tracking-tight">My Bench</h1>
+          <p className="text-sm text-text-secondary mt-1">
             Manage your resource profiles, availability, and assignments.
           </p>
         </div>
@@ -552,7 +550,7 @@ export default function BenchPage() {
                         {contractor.name.split(" ").map((n) => n[0]).join("").substring(0, 2)}
                       </span>
                       {/* Status Indicator */}
-                      <div className={`absolute bottom-0 left-0 right-0 h-1.5 ${availability.type === 'available' ? 'bg-emerald-500' : availability.type === 'scheduled' ? 'bg-blue-500' : 'bg-amber-500'}`}></div>
+                      <div className={`absolute bottom-0 left-0 right-0 h-1.5 ${availability.type === 'available' ? 'bg-success' : availability.type === 'scheduled' ? 'bg-primary/40' : 'bg-callout'}`}></div>
                     </div>
                     <div className="min-w-0 flex-1">
                       <h3 className="text-sm font-bold text-text-primary hover:text-primary transition-colors truncate">
@@ -613,14 +611,14 @@ export default function BenchPage() {
                   <div className="grid grid-cols-2 gap-2 pt-4 border-t border-border/60">
                     <Button
                       variant="secondary"
-                      className={`h-9 text-xs font-bold gap-1.5 px-0 shadow-sm border ${availability.type !== 'available' ? 'bg-amber-500/10 text-amber-700 border-amber-500/20 hover:bg-amber-500/20' : 'bg-transparent border-input hover:border-primary/40 text-text-secondary hover:text-primary'}`}
+                      className={`h-9 text-xs font-bold gap-1.5 px-0 shadow-sm border ${availability.type !== 'available' ? 'bg-warning text-callout border-border' : 'bg-transparent border-input hover:border-primary/40 text-text-secondary hover:text-primary'}`}
                       disabled={toggleAvailability.isPending}
                       onClick={() => toggleAvailability.mutate({
                         contractorId: contractor.id,
                         availabilityType: availability.type === 'available' ? 'scheduled' : 'immediate',
                       })}
                     >
-                      <span className={`w-1.5 h-1.5 shrink-0 rounded-full ${availability.type === 'available' ? 'bg-border group-hover:bg-primary/40' : 'bg-amber-500 animate-pulse'}`}></span>
+                      <span className={`w-1.5 h-1.5 shrink-0 rounded-full ${availability.type === 'available' ? 'bg-border group-hover:bg-primary/40' : 'bg-callout animate-pulse'}`}></span>
                       {availability.type === 'available' ? "Assign" : "Activate"}
                     </Button>
                     <Link href={`/dashboard/contractors/${contractor.id}`} className="block">
@@ -917,10 +915,10 @@ export default function BenchPage() {
 
             <div className="p-6 space-y-6">
               {/* Step 1: Download Template */}
-              <div className="p-4 bg-blue-50/50 border border-blue-200 rounded-xl">
-                <h3 className="text-sm font-bold text-blue-900 mb-1">Step 1: Download the XLSX template</h3>
-                <p className="text-xs text-blue-700 mb-3">Use our professional template with dropdowns to format your data correctly. Required: name, trade, primarySkill, rateAmount, and resumeUrl.</p>
-                <Button variant="secondary" className="gap-2 h-9 text-xs font-bold border-blue-300 text-blue-700 hover:bg-blue-100" onClick={handleDownloadTemplate}>
+              <div className="p-4 bg-info border border-border rounded-xl">
+                <h3 className="text-sm font-bold text-text-primary mb-1">Step 1: Download the XLSX template</h3>
+                <p className="text-xs text-text-secondary mb-3">Use our professional template with dropdowns to format your data correctly. Required: name, trade, primarySkill, rateAmount, and resumeUrl.</p>
+                <Button variant="secondary" className="gap-2 h-9 text-xs font-bold" onClick={handleDownloadTemplate}>
                   <Download size={14} /> Download Template
                 </Button>
               </div>
@@ -947,14 +945,14 @@ export default function BenchPage() {
 
               {/* Error */}
               {csvError && (
-                <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+                <div className="flex items-center gap-2 p-3 bg-error border border-border rounded-xl text-sm text-text-primary">
                   <AlertCircle size={16} className="shrink-0" /> {csvError}
                 </div>
               )}
 
               {/* Success */}
               {importSuccess && (
-                <div className="flex items-center gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-700">
+                <div className="flex items-center gap-2 p-3 bg-secondary border border-border rounded-xl text-sm text-success">
                   <CheckCircle size={16} className="shrink-0" /> {importSuccess}
                 </div>
               )}
@@ -981,32 +979,32 @@ export default function BenchPage() {
                           {csvData.map((row, i) => {
                             const isRowValid = !!(row.name && row.trade && (row.primaryskill || row.primarySkill) && (row.rateamount || row.rateAmount) && (row.resumeurl || row.resumeUrl));
                             return (
-                              <tr key={i} className={`hover:bg-bg-main/30 transition-colors ${!isRowValid ? 'bg-red-50/50' : ''}`}>
+                              <tr key={i} className={`hover:bg-bg-main/30 transition-colors ${!isRowValid ? 'bg-error/40' : ''}`}>
                                 <td className="p-3 pl-5 text-text-muted font-medium">{i + 1}</td>
                                 <td className="p-3">
                                   {isRowValid ? (
-                                    <span className="inline-flex items-center gap-1 text-emerald-600 font-bold">
+                                    <span className="inline-flex items-center gap-1 text-success font-bold">
                                       <CheckCircle size={12} /> Ready
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center gap-1 text-red-600 font-bold">
+                                    <span className="inline-flex items-center gap-1 text-callout font-bold">
                                       <AlertCircle size={12} /> Incomplete
                                     </span>
                                   )}
                                 </td>
-                                <td className={`p-3 font-bold ${!row.name ? 'text-red-400 italic' : 'text-text-primary'}`}>
+                                <td className={`p-3 font-bold ${!row.name ? 'text-callout italic' : 'text-text-primary'}`}>
                                   {row.name || "Missing Name"}
                                 </td>
-                                <td className={`p-3 font-medium ${!row.trade ? 'text-red-400 italic' : 'text-text-secondary'}`}>
+                                <td className={`p-3 font-medium ${!row.trade ? 'text-callout italic' : 'text-text-secondary'}`}>
                                   {row.trade || "Missing Trade"}
                                 </td>
-                                <td className={`p-3 font-medium ${!(row.primaryskill || row.primarySkill) ? 'text-red-400 italic' : 'text-text-secondary'}`}>
+                                <td className={`p-3 font-medium ${!(row.primaryskill || row.primarySkill) ? 'text-callout italic' : 'text-text-secondary'}`}>
                                   {row.primaryskill || row.primarySkill || "Missing Skill"}
                                 </td>
                                 <td className="p-3 text-text-muted">
                                   {row.experienceyears || row.experienceYears || "0"} yrs
                                 </td>
-                                <td className={`p-3 font-bold ${!(row.rateamount || row.rateAmount) ? 'text-red-400 italic' : 'text-text-primary'}`}>
+                                <td className={`p-3 font-bold ${!(row.rateamount || row.rateAmount) ? 'text-callout italic' : 'text-text-primary'}`}>
                                   {row.rateamount || row.rateAmount 
                                     ? formatCurrency(parseInt(row.rateamount || row.rateAmount)) 
                                     : "Missing Rate"}
@@ -1033,7 +1031,7 @@ export default function BenchPage() {
             {/* Footer */}
             {csvData.length > 0 && !importSuccess && (
               <div className="p-6 border-t border-border flex items-center justify-between bg-bg-section/10">
-                <Button variant="secondary" onClick={() => setCsvData([])} className="h-10 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-all">
+                <Button variant="secondary" onClick={() => setCsvData([])} className="h-10 hover:bg-error hover:text-primary transition-all">
                   Clear
                 </Button>
                 <div className="flex flex-col items-end gap-1">

@@ -5,17 +5,17 @@ import { CheckCircle2, Users, ShieldCheck, Zap } from "lucide-react";
 
 const features = [
   {
-    icon: <Zap className="text-blue-500" size={20} />,
+    icon: <Zap className="text-primary" size={20} />,
     title: "Hire in under 1 hour",
     description: "Get matched with verified resources faster than traditional agencies."
   },
   {
-    icon: <Users className="text-blue-500" size={20} />,
+    icon: <Users className="text-primary" size={20} />,
     title: "Verified Talent Network",
     description: "Access 500+ pre-vetted staffing providers and high-quality contractors."
   },
   {
-    icon: <ShieldCheck className="text-blue-500" size={20} />,
+    icon: <ShieldCheck className="text-primary" size={20} />,
     title: "Enterprise-grade Security",
     description: "Your data is protected with industry-standard encryption and security."
   }
@@ -26,7 +26,7 @@ export function SignupSidebar() {
     <div className="hidden lg:flex w-full max-w-[480px] flex-col justify-between h-full bg-primary/5 p-12 relative overflow-hidden border-r border-primary/10">
       {/* Decorative Gradient Blob */}
       <div className="absolute top-[-10%] left-[-10%] w-[300px] h-[300px] bg-primary/10 blur-[100px] rounded-full" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[300px] h-[300px] bg-blue-400/10 blur-[100px] rounded-full" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[300px] h-[300px] bg-brand/20 blur-[100px] rounded-full" />
 
       <div className="relative">
         <h2 className="text-3xl font-bold text-text-primary tracking-tight mb-4">

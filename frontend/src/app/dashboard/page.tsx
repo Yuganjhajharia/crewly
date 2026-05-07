@@ -130,7 +130,7 @@ export default function DashboardPage() {
   if (isError) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
-        <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-6">
+        <div className="w-16 h-16 bg-error text-text-primary rounded-full flex items-center justify-center mb-6">
           <Activity size={32} />
         </div>
         <h2 className="text-2xl font-bold text-text-primary mb-2">Connection Issues</h2>
@@ -233,8 +233,8 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
       icon: Users,
       trend: "+2 this month",
       trendUp: true,
-      color: "bg-blue-500/10 text-blue-600",
-      borderColor: "border-blue-500/20",
+      color: "bg-info text-text-secondary",
+      borderColor: "border-border",
       link: "/dashboard/bench",
     },
     {
@@ -243,8 +243,8 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
       icon: UserCheck,
       trend: `${availableCount} ready to deploy`,
       trendUp: true,
-      color: "bg-emerald-500/10 text-emerald-600",
-      borderColor: "border-emerald-500/20",
+      color: "bg-secondary text-success",
+      borderColor: "border-border",
       link: "/dashboard/bench",
     },
     {
@@ -253,8 +253,8 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
       icon: Activity,
       trend: "Target: 85%",
       trendUp: utilizationRate >= 85,
-      color: "bg-purple-500/10 text-purple-600",
-      borderColor: "border-purple-500/20",
+      color: "bg-brand text-text-secondary",
+      borderColor: "border-border",
       link: "/dashboard/bench",
     },
     {
@@ -263,12 +263,8 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
       icon: Clock,
       trend: pendingBookings.length > 0 ? "Requires action" : "All caught up",
       trendUp: pendingBookings.length === 0,
-      color:
-        pendingBookings.length > 0
-          ? "bg-amber-500/10 text-amber-600"
-          : "bg-slate-500/10 text-slate-600",
-      borderColor:
-        pendingBookings.length > 0 ? "border-amber-500/20" : "border-slate-500/20",
+      color: pendingBookings.length > 0 ? "bg-warning text-callout" : "bg-bg-section text-text-secondary",
+      borderColor: "border-border",
       link: "/dashboard/requests",
     },
   ];
@@ -325,7 +321,7 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
                       {[40, 60, 45, 80, utilizationRate].map((h, index) => (
                         <div
                           key={index}
-                          className="w-full bg-purple-500 rounded-t-sm transition-all duration-500 group-hover:bg-purple-600"
+                          className="w-full bg-primary rounded-t-sm transition-all duration-500"
                           style={{ height: `${h}%` }}
                         />
                       ))}
@@ -342,12 +338,12 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
                 </h4>
                 <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border/40">
                   <span
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${kpi.trendUp ? "bg-emerald-50 text-emerald-600" : "bg-slate-50 text-slate-600"}`}
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${kpi.trendUp ? "bg-secondary text-success" : "bg-bg-section text-text-muted"}`}
                   >
                     {kpi.trend}
                   </span>
                   {kpi.trendUp && kpi.label !== "Pending Requests" && (
-                    <TrendingUp size={12} className="text-emerald-500" />
+                    <TrendingUp size={12} className="text-success" />
                   )}
                 </div>
               </div>
@@ -496,9 +492,9 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
                       key={col.label}
                       className="flex flex-col items-center gap-3 flex-1 group/bar h-full justify-end"
                     >
-                      <div className="w-full max-w-[60px] bg-slate-100/80 rounded-t-lg relative flex items-end justify-center h-full border border-b-0 border-black/5">
+                      <div className="w-full max-w-[60px] bg-bg-section rounded-t-lg relative flex items-end justify-center h-full border border-b-0 border-border/50">
                         <div
-                          className="w-full bg-gradient-to-t from-primary to-primary/70 rounded-t-lg transition-all duration-700 ease-out group-hover/bar:brightness-110 border-t border-x border-primary"
+                          className="w-full bg-primary rounded-t-lg transition-all duration-700 ease-out"
                           style={{
                             height:
                               col.value > 0
@@ -539,8 +535,8 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
                 { href: "/dashboard/add-contractor", icon: Plus, label: "Add New Resource", color: "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white", border: "hover:border-primary/50" },
                 { href: "/dashboard/requests", icon: Clock, label: "Review Pending Requests", color: "bg-callout/10 text-callout group-hover:bg-callout group-hover:text-text-primary", border: "hover:border-callout/50", badge: pendingBookings.length > 0 ? pendingBookings.length : null },
                 { href: "/dashboard/assignments", icon: Briefcase, label: "View Active Assignments", color: "bg-success/10 text-success group-hover:bg-success group-hover:text-white", border: "hover:border-success/50", badge: activeBookings.length > 0 ? activeBookings.length : null },
-                { href: "/dashboard/opportunities", icon: Compass, label: "Browse Job Board", color: "bg-blue-500/10 text-blue-600 group-hover:bg-blue-600 group-hover:text-white", border: "hover:border-blue-500/50" },
-                { href: "/dashboard/bench", icon: Users, label: "Manage Bench", color: "bg-purple-500/10 text-purple-600 group-hover:bg-purple-600 group-hover:text-white", border: "hover:border-purple-500/50" },
+                { href: "/dashboard/opportunities", icon: Compass, label: "Browse Job Board", color: "bg-info text-text-secondary group-hover:bg-text-secondary group-hover:text-white", border: "hover:border-border" },
+                { href: "/dashboard/bench", icon: Users, label: "Manage Bench", color: "bg-brand text-text-secondary group-hover:bg-text-secondary group-hover:text-white", border: "hover:border-border" },
                 { href: "/dashboard/settings", icon: Building2, label: "Company Profile", color: "bg-bg-section text-text-secondary group-hover:bg-text-secondary group-hover:text-white", border: "hover:border-text-secondary/50" },
               ].map(({ href, icon: Icon, label, color, border, badge }) => (
                 <Link href={href} key={href} className="block">
@@ -728,8 +724,8 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
       icon: Briefcase,
       trend: activeBookings.length > 0 ? `${activeBookings.length} active now` : "Starting soon",
       trendUp: allConfirmed.length > 0,
-      color: "bg-emerald-500/10 text-emerald-600",
-      borderColor: "border-emerald-500/20",
+      color: "bg-secondary text-success",
+      borderColor: "border-border",
       link: "/dashboard/projects",
     },
     {
@@ -741,12 +737,8 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
           ? "Awaiting vendor response"
           : "All requests fulfilled",
       trendUp: pendingBookings.length === 0,
-      color:
-        pendingBookings.length > 0
-          ? "bg-amber-500/10 text-amber-600"
-          : "bg-slate-500/10 text-slate-600",
-      borderColor:
-        pendingBookings.length > 0 ? "border-amber-500/20" : "border-slate-500/20",
+      color: pendingBookings.length > 0 ? "bg-warning text-callout" : "bg-bg-section text-text-secondary",
+      borderColor: "border-border",
       link: "/dashboard/my-requests",
     },
     {
@@ -755,8 +747,8 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
       icon: Users,
       trend: "Unique professionals",
       trendUp: true,
-      color: "bg-blue-500/10 text-blue-600",
-      borderColor: "border-blue-500/20",
+      color: "bg-info text-text-secondary",
+      borderColor: "border-border",
       link: "/dashboard/my-requests",
     },
     {
@@ -772,8 +764,8 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
       icon: Target,
       trend: "Historical success rate",
       trendUp: true,
-      color: "bg-purple-500/10 text-purple-600",
-      borderColor: "border-purple-500/20",
+      color: "bg-brand text-text-secondary",
+      borderColor: "border-border",
       link: "/dashboard/projects",
     },
   ];
@@ -827,12 +819,12 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
                 </h4>
                 <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border/40">
                   <span
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${kpi.trendUp ? "bg-emerald-50 text-emerald-600" : "bg-slate-50 text-slate-600"}`}
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${kpi.trendUp ? "bg-secondary text-success" : "bg-bg-section text-text-muted"}`}
                   >
                     {kpi.trend}
                   </span>
                   {kpi.trendUp && kpi.label !== "Pending Requests" && (
-                    <TrendingUp size={12} className="text-emerald-500" />
+                    <TrendingUp size={12} className="text-success" />
                   )}
                 </div>
               </div>
@@ -887,9 +879,9 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
                       key={col.key}
                       className="flex flex-col items-center gap-3 flex-1 group/bar h-full justify-end"
                     >
-                      <div className="w-full max-w-[60px] bg-slate-100/80 rounded-t-lg relative flex items-end justify-center h-full border border-b-0 border-black/5">
+                      <div className="w-full max-w-[60px] bg-bg-section rounded-t-lg relative flex items-end justify-center h-full border border-b-0 border-border/50">
                         <div
-                          className="w-full bg-gradient-to-t from-primary to-primary/70 rounded-t-lg transition-all duration-700 ease-out group-hover/bar:brightness-110 border-t border-x border-primary/20"
+                          className="w-full bg-primary rounded-t-lg transition-all duration-700 ease-out"
                           style={{
                             height:
                               col.value > 0
@@ -922,7 +914,7 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
           <Card className="overflow-hidden border-border/50 shadow-sm">
             <div className="p-6 border-b border-border/50 flex items-center justify-between bg-bg-main/30">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-blue-500/10 rounded-lg text-blue-600">
+                <div className="p-2 bg-info rounded-lg text-text-secondary">
                   <Clock size={20} />
                 </div>
                 <h3 className="text-xl font-bold text-text-primary">My Recent Requests</h3>
@@ -990,9 +982,9 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
             <div className="space-y-2">
               {[
                 { href: "/dashboard/browse", icon: Search, label: "Search Marketplace", color: "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white", border: "hover:border-primary/50" },
-                { href: "/dashboard/my-requests", icon: Clock, label: "Track Request Status", color: "bg-blue-500/10 text-blue-600 group-hover:bg-blue-600 group-hover:text-white", border: "hover:border-blue-500/50", badge: pendingBookings.length > 0 ? pendingBookings.length : null },
-                { href: "/dashboard/projects", icon: Briefcase, label: "Active Projects", color: "bg-emerald-500/10 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white", border: "hover:border-emerald-500/50", badge: activeBookings.length > 0 ? activeBookings.length : null },
-                { href: "/dashboard/post-requirement", icon: FilePlus, label: "Post a Requirement", color: "bg-purple-500/10 text-purple-600 group-hover:bg-purple-600 group-hover:text-white", border: "hover:border-purple-500/50" },
+                { href: "/dashboard/my-requests", icon: Clock, label: "Track Request Status", color: "bg-info text-text-secondary group-hover:bg-text-secondary group-hover:text-white", border: "hover:border-border", badge: pendingBookings.length > 0 ? pendingBookings.length : null },
+                { href: "/dashboard/projects", icon: Briefcase, label: "Active Projects", color: "bg-secondary text-success group-hover:bg-success group-hover:text-white", border: "hover:border-border", badge: activeBookings.length > 0 ? activeBookings.length : null },
+                { href: "/dashboard/post-requirement", icon: FilePlus, label: "Post a Requirement", color: "bg-brand text-text-secondary group-hover:bg-text-secondary group-hover:text-white", border: "hover:border-border" },
                 { href: "/dashboard/my-requirements", icon: FolderOpen, label: "My Job Postings", color: "bg-callout/10 text-callout group-hover:bg-callout group-hover:text-text-primary", border: "hover:border-callout/50" },
                 { href: "/dashboard/settings", icon: Building2, label: "Company Profile", color: "bg-bg-section text-text-secondary group-hover:bg-text-secondary group-hover:text-white", border: "hover:border-text-secondary/50" },
               ].map(({ href, icon: Icon, label, color, border, badge }) => (
@@ -1039,7 +1031,7 @@ function BookingRow({
         highlight
           ? "bg-callout/5 border-transparent hover:bg-callout/10"
           : isExtensionPending
-            ? "bg-amber-500/5 hover:bg-amber-500/10 border-transparent"
+            ? "bg-warning/30 hover:bg-warning/50 border-transparent"
             : "hover:bg-bg-section/70 border-transparent"
       }`}
     >
@@ -1048,7 +1040,7 @@ function BookingRow({
           highlight
             ? "bg-callout"
             : isExtensionPending
-              ? "bg-amber-500"
+              ? "bg-callout"
               : "bg-transparent group-hover:bg-border"
         }`}
       />
@@ -1058,7 +1050,7 @@ function BookingRow({
             booking.status === "pending"
               ? "bg-callout/10 text-callout border-callout/20"
               : isExtensionPending
-                ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                ? "bg-warning text-callout border-border"
                 : booking.status === "confirmed"
                   ? "bg-success/10 text-success border-success/20"
                   : booking.status === "completed"
@@ -1080,7 +1072,7 @@ function BookingRow({
               {booking.status}
             </Badge>
             {isExtensionPending && (
-              <Badge className="bg-amber-500 text-white text-[10px] px-2 py-0 border-none leading-tight uppercase font-black tracking-tighter ring-2 ring-amber-500/20 shadow-sm animate-pulse">
+              <Badge className="bg-warning text-text-primary text-[10px] px-2 py-0 border-none leading-tight uppercase font-black tracking-tighter shadow-sm animate-pulse">
                 Extension Request
               </Badge>
             )}
@@ -1096,7 +1088,7 @@ function BookingRow({
               {formatDate(booking.startDate)} – {formatDate(booking.endDate)}
             </span>
             {isExtensionPending && booking.requestedEndDate && (
-              <span className="flex items-center gap-1.5 px-2 py-1 bg-amber-50 text-amber-700 rounded-md border border-amber-200 shadow-sm font-bold">
+              <span className="flex items-center gap-1.5 px-2 py-1 bg-warning text-text-primary rounded-md border border-border shadow-sm font-bold">
                 <ArrowRight size={12} /> Proposed: {formatDate(booking.requestedEndDate)}
               </span>
             )}
@@ -1112,7 +1104,7 @@ function BookingRow({
                 Action Required
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 text-[10px] font-black text-amber-500 uppercase tracking-widest bg-amber-500/10 px-2 py-1 rounded w-fit border border-amber-500/20">
+              <div className="flex items-center gap-1.5 text-[10px] font-black text-callout uppercase tracking-widest bg-warning px-2 py-1 rounded w-fit border border-border">
                 Awaiting Response
               </div>
             )
@@ -1238,14 +1230,14 @@ function ExtensionActions({ booking }: { booking: any }) {
         <Button
           variant="outline"
           size="sm"
-          className="h-8 px-3 text-xs font-bold border-red-200 text-red-600 hover:bg-red-50 rounded-lg"
+          className="h-8 px-3 text-xs font-bold border-border hover:bg-error hover:text-primary rounded-lg"
           onClick={() => handleExtension.mutate({ bookingId: booking.id, action: "reject" })}
         >
           Reject
         </Button>
         <Button
           size="sm"
-          className="h-8 px-4 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-md rounded-lg"
+          className="h-8 px-4 text-xs font-bold bg-warning text-text-primary hover:bg-brand shadow-md rounded-lg"
           onClick={() => handleExtension.mutate({ bookingId: booking.id, action: "approve" })}
         >
           Approve
