@@ -16,20 +16,14 @@ export function startWeeklyCron(): void {
         year: 'numeric',
       });
 
-      const [{ value: totalContractors }] = await db
-        .select({ value: count() })
-        .from(contractors)
-        .where(eq(contractors.isAvailable, true));
+      const contractorRows = await db.select({ value: count() }).from(contractors).where(eq(contractors.isAvailable, true));
+      const totalContractors = contractorRows[0]?.value ?? 0;
 
-      const [{ value: newRequirements }] = await db
-        .select({ value: count() })
-        .from(requirements)
-        .where(gte(requirements.createdAt, weekAgo));
+      const requirementRows = await db.select({ value: count() }).from(requirements).where(gte(requirements.createdAt, weekAgo));
+      const newRequirements = requirementRows[0]?.value ?? 0;
 
-      const [{ value: newBookings }] = await db
-        .select({ value: count() })
-        .from(bookings)
-        .where(gte(bookings.createdAt, weekAgo));
+      const bookingRows = await db.select({ value: count() }).from(bookings).where(gte(bookings.createdAt, weekAgo));
+      const newBookings = bookingRows[0]?.value ?? 0;
 
       await postToLinkedIn(
         `📊 Crewlyy Weekly Trends — ${dateStr}\n` +
