@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { router, protectedProcedure, publicProcedure } from '../trpc';
 import { db } from '../../db';
-import { requirements, users, notifications } from '../../db/schema';
+import { requirements, users, notifications, connections } from '../../db/schema';
 import { eq, and, inArray, ilike, gte, lte, or, desc, ne } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 import { sendEmail } from '../../services/email';
@@ -18,7 +18,7 @@ export const requirementsRouter = router({
             })
             .from(requirements)
             .leftJoin(users, eq(requirements.clientId, users.id))
-            .where(ne(requirements.visibility, 'targeted'))
+            .where(and(ne(requirements.visibility, 'targeted'), ne(requirements.visibility, 'network')))
             .orderBy(desc(requirements.createdAt))
             .limit(5);
 
@@ -42,6 +42,19 @@ export const requirementsRouter = router({
         .query(async ({ ctx, input }) => {
             const filters = input || {};
             const userId = ctx.user.userId;
+
+            // Load the set of clients this vendor is connected to (approved only).
+            // Used to gate visibility === 'network' requirements.
+            const myConnectedClients = await db
+                .select({ clientId: connections.clientId })
+                .from(connections)
+                .where(
+                    and(
+                        eq(connections.vendorId, userId),
+                        eq(connections.status, 'approved')
+                    )
+                );
+            const connectedClientIds = new Set(myConnectedClients.map(c => c.clientId));
 
             const allRequirements = await db
                 .select({
@@ -75,6 +88,9 @@ export const requirementsRouter = router({
 
             // Filter based on visibility and targeting
             const visibleRequirements = allRequirements.filter((req) => {
+                // Owner always sees their own postings
+                if (req.clientId === userId) return true;
+
                 // Global: visible to everyone
                 if (req.visibility === 'global') return true;
 
@@ -84,6 +100,11 @@ export const requirementsRouter = router({
                 // Targeted: only visible to specific vendors
                 if (req.visibility === 'targeted') {
                     return req.targetedVendorIds?.includes(userId);
+                }
+
+                // Network: visible only to vendors with an approved connection to the client
+                if (req.visibility === 'network') {
+                    return connectedClientIds.has(req.clientId);
                 }
 
                 return false;
@@ -174,8 +195,38 @@ export const requirementsRouter = router({
 
             if (!result) return null;
 
-            // Only mask if user is NOT the owner
             const isOwner = result.clientId === ctx.user.userId;
+
+            // Network: only owner or approved-connected vendors may view
+            if (!isOwner && result.visibility === 'network') {
+                const [conn] = await db
+                    .select({ id: connections.id })
+                    .from(connections)
+                    .where(
+                        and(
+                            eq(connections.vendorId, ctx.user.userId),
+                            eq(connections.clientId, result.clientId),
+                            eq(connections.status, 'approved')
+                        )
+                    );
+                if (!conn) {
+                    throw new TRPCError({
+                        code: 'FORBIDDEN',
+                        message: 'This requirement is only visible to the client\'s network',
+                    });
+                }
+            }
+
+            // Targeted: only owner or listed vendors may view
+            if (!isOwner && result.visibility === 'targeted') {
+                if (!result.targetedVendorIds?.includes(ctx.user.userId)) {
+                    throw new TRPCError({
+                        code: 'FORBIDDEN',
+                        message: 'This requirement is not visible to you',
+                    });
+                }
+            }
+
             if (!isOwner && result.visibility === 'anonymous') {
                 return {
                     ...result,
@@ -204,7 +255,7 @@ export const requirementsRouter = router({
             startDate: z.string().optional(),
             endDate: z.string().optional(),
             headcount: z.number().min(1).optional(),
-            visibility: z.enum(['global', 'anonymous', 'targeted']),
+            visibility: z.enum(['global', 'anonymous', 'targeted', 'network']),
             targetedVendorIds: z.array(z.number()).optional(),
             description: z.string().optional(),
         }))
@@ -258,6 +309,37 @@ export const requirementsRouter = router({
                             html: `<p>${ctx.user.companyName} has posted a new requirement targeting your profile.</p>
                                    <p>Title: ${input.title}</p>
                                    <p>Please log in to respond to this requirement.</p>`
+                        });
+                    }
+                }));
+            } else if (input.visibility === 'network') {
+                // Notify only vendors approved-connected to this client
+                const networkVendors = await db
+                    .select({ id: users.id, email: users.email })
+                    .from(connections)
+                    .leftJoin(users, eq(connections.vendorId, users.id))
+                    .where(
+                        and(
+                            eq(connections.clientId, ctx.user.userId),
+                            eq(connections.status, 'approved')
+                        )
+                    );
+
+                await Promise.all(networkVendors.map(async (v) => {
+                    if (!v.id) return;
+                    await db.insert(notifications).values({
+                        userId: v.id,
+                        type: 'requirement_posted' as const,
+                        message: `${ctx.user.companyName} posted a network-only requirement: "${input.title}".`,
+                        relatedRequirementId: newReq.id,
+                    });
+                    if (v.email) {
+                        await sendEmail({
+                            to: v.email,
+                            subject: 'New Network Requirement on Crewly',
+                            html: `<p>${ctx.user.companyName} has posted a new requirement to their network.</p>
+                                   <p>Title: ${input.title}</p>
+                                   <p>Please log in to view and respond.</p>`
                         });
                     }
                 }));

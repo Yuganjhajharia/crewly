@@ -13,6 +13,8 @@ import {
   Loader2,
   Sparkles,
   FileText,
+  Network,
+  UserPlus,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc/client";
 
@@ -52,6 +54,24 @@ const notifConfig: Record<string, { icon: React.ElementType; bg: string; text: s
     bg: "bg-teal-50 border border-teal-100",
     text: "text-teal-600",
     label: "Proposal",
+  },
+  connection_request: {
+    icon: UserPlus,
+    bg: "bg-indigo-50 border border-indigo-100",
+    text: "text-indigo-600",
+    label: "Connection Request",
+  },
+  connection_approved: {
+    icon: Network,
+    bg: "bg-emerald-50 border border-emerald-100",
+    text: "text-emerald-600",
+    label: "Connected",
+  },
+  connection_rejected: {
+    icon: XCircle,
+    bg: "bg-red-50 border border-red-100",
+    text: "text-red-500",
+    label: "Connection Declined",
   },
 };
 
@@ -93,7 +113,8 @@ export default function NotificationsPage() {
 
   const handleNotifClick = (notif: (typeof notifications)[0]) => {
     if (!notif.isRead) markRead.mutate({ id: notif.id });
-    if (notif.relatedRequirementId) router.push("/dashboard/my-requirements");
+    if ((notif as any).relatedConnectionId) router.push("/dashboard/my-network");
+    else if (notif.relatedRequirementId) router.push("/dashboard/my-requirements");
     else if (notif.relatedBookingId) router.push("/dashboard/requests");
   };
 

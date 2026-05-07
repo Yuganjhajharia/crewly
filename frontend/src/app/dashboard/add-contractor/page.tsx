@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea, Autocomplete } from "@/components/ui/input";
@@ -16,6 +16,8 @@ import Link from "next/link";
 import { FileUpload } from "@/components/ui/file-upload";
 import { trpc } from "@/lib/trpc/client";
 
+const DRAFT_KEY = "crewly_add_contractor_draft";
+
 const STEPS = [
   { id: 1, title: "Basic Info", icon: User },
   { id: 2, title: "Skills & Experience", icon: GraduationCap },
@@ -27,6 +29,7 @@ export default function AddContractorPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const [draftRestored, setDraftRestored] = useState(false);
   const [currentSecondarySkill, setCurrentSecondarySkill] = useState("");
   const [currentLocation, setCurrentLocation] = useState("");
   const [currentCert, setCurrentCert] = useState("");
@@ -53,9 +56,56 @@ export default function AddContractorPage() {
     resumeUrl: "",
   });
 
+  useEffect(() => {
+    const saved = localStorage.getItem(DRAFT_KEY);
+    if (!saved) return;
+    try {
+      const { formData: savedData, step } = JSON.parse(saved);
+      setFormData(savedData);
+      setCurrentStep(step || 1);
+      setDraftRestored(true);
+    } catch {
+      localStorage.removeItem(DRAFT_KEY);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (formData.name || formData.primarySkill) {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ formData, step: currentStep }));
+    }
+  }, [formData, currentStep]);
+
+  const clearDraft = () => {
+    localStorage.removeItem(DRAFT_KEY);
+    setDraftRestored(false);
+    setCurrentStep(1);
+    setFormData({
+      name: "",
+      trade: TRADES[0] || "Oracle Consultant",
+      primarySkill: "",
+      secondarySkills: [],
+      experienceYears: "",
+      relevantExperience: "",
+      certifications: [],
+      location: "",
+      locationPreference: "both(offshore/onsite)",
+      specificLocations: [],
+      rateType: "daily",
+      rateAmount: "",
+      hourlyRate: "",
+      dailyRate: "",
+      monthlyRate: "",
+      availabilityType: "immediate",
+      availableFrom: "",
+      bio: "",
+      resumeUrl: "",
+    });
+  };
+
   const utils = trpc.useUtils();
   const createContractor = trpc.contractors.create.useMutation({
     onSuccess: () => {
+      localStorage.removeItem(DRAFT_KEY);
       utils.contractors.getMine.invalidate();
       utils.contractors.getAll.invalidate();
       setSubmitted(true);
@@ -318,6 +368,19 @@ export default function AddContractorPage() {
       >
         <ArrowLeft size={16} /> Back to Bench
       </Link>
+
+      {draftRestored && (
+        <div className="flex items-center justify-between bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 rounded-xl animate-in fade-in slide-in-from-top-2">
+          <p className="font-medium">Draft restored — continuing from where you left off.</p>
+          <button
+            type="button"
+            onClick={clearDraft}
+            className="ml-4 text-xs font-bold underline underline-offset-2 hover:text-amber-900 shrink-0"
+          >
+            Start fresh
+          </button>
+        </div>
+      )}
 
       <div className="bg-white rounded-t-2xl shadow-sm border border-border p-6 sm:p-8 relative">
         {/* Progress Bar Background */}

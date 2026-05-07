@@ -13,6 +13,7 @@ type User = {
   industry?: string | null;
   website?: string | null;
   location?: string | null;
+  gstNumber?: string | null;
   onboardingCompleted?: boolean | null;
 };
 

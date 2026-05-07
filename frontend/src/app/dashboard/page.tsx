@@ -25,6 +25,9 @@ import {
   Target,
   Download,
   Loader2,
+  Compass,
+  FilePlus,
+  ChevronRight,
 } from "lucide-react";
 import { useAuth } from "@/store/AuthContext";
 import type { User } from "@/store/AuthContext";
@@ -232,6 +235,7 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
       trendUp: true,
       color: "bg-blue-500/10 text-blue-600",
       borderColor: "border-blue-500/20",
+      link: "/dashboard/bench",
     },
     {
       label: "Available Now",
@@ -241,6 +245,7 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
       trendUp: true,
       color: "bg-emerald-500/10 text-emerald-600",
       borderColor: "border-emerald-500/20",
+      link: "/dashboard/bench",
     },
     {
       label: "Utilization Rate",
@@ -250,6 +255,7 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
       trendUp: utilizationRate >= 85,
       color: "bg-purple-500/10 text-purple-600",
       borderColor: "border-purple-500/20",
+      link: "/dashboard/bench",
     },
     {
       label: "Pending Requests",
@@ -263,6 +269,7 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
           : "bg-slate-500/10 text-slate-600",
       borderColor:
         pendingBookings.length > 0 ? "border-amber-500/20" : "border-slate-500/20",
+      link: "/dashboard/requests",
     },
   ];
 
@@ -299,50 +306,53 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
       {/* KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {kpis.map((kpi) => (
-          <Card
-            key={kpi.label}
-            className={`p-6 border relative overflow-hidden group hover:-translate-y-1 hover:shadow-xl transition-all duration-300 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] ${kpi.borderColor}`}
-          >
-            <div
-              className={`absolute top-0 right-0 -mt-8 -mr-8 w-32 h-32 rounded-full opacity-10 blur-3xl transition-opacity duration-500 group-hover:opacity-30 ${kpi.color.split(" ")[0]}`}
-            />
-            <div className="relative z-10">
-              <div className="flex items-start justify-between mb-6">
-                <div
-                  className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${kpi.color}`}
-                >
-                  <kpi.icon size={24} />
-                </div>
-                {kpi.label === "Utilization Rate" && utilizationRate > 0 && (
-                  <div className="flex h-10 w-20 items-end gap-1.5 opacity-60">
-                    {[40, 60, 45, 80, utilizationRate].map((h, index) => (
-                      <div
-                        key={index}
-                        className="w-full bg-purple-500 rounded-t-sm transition-all duration-500 group-hover:bg-purple-600"
-                        style={{ height: `${h}%` }}
-                      />
-                    ))}
+          <Link href={kpi.link} key={kpi.label}>
+            <Card
+              className={`p-6 border relative overflow-hidden group hover:-translate-y-1 hover:shadow-xl transition-all duration-300 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] cursor-pointer ${kpi.borderColor}`}
+            >
+              <div
+                className={`absolute top-0 right-0 -mt-8 -mr-8 w-32 h-32 rounded-full opacity-10 blur-3xl transition-opacity duration-500 group-hover:opacity-30 ${kpi.color.split(" ")[0]}`}
+              />
+              <div className="relative z-10">
+                <div className="flex items-start justify-between mb-6">
+                  <div
+                    className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${kpi.color}`}
+                  >
+                    <kpi.icon size={24} />
                   </div>
-                )}
+                  {kpi.label === "Utilization Rate" && utilizationRate > 0 ? (
+                    <div className="flex h-10 w-20 items-end gap-1.5 opacity-60">
+                      {[40, 60, 45, 80, utilizationRate].map((h, index) => (
+                        <div
+                          key={index}
+                          className="w-full bg-purple-500 rounded-t-sm transition-all duration-500 group-hover:bg-purple-600"
+                          style={{ height: `${h}%` }}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <ArrowUpRight size={15} className="text-text-muted opacity-0 group-hover:opacity-100 transition-all group-hover:text-primary" />
+                  )}
+                </div>
+                <p className="text-[10px] font-black text-text-muted mb-1 uppercase tracking-widest">
+                  {kpi.label}
+                </p>
+                <h4 className="text-3xl font-black text-text-primary tracking-tighter">
+                  {kpi.value}
+                </h4>
+                <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border/40">
+                  <span
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${kpi.trendUp ? "bg-emerald-50 text-emerald-600" : "bg-slate-50 text-slate-600"}`}
+                  >
+                    {kpi.trend}
+                  </span>
+                  {kpi.trendUp && kpi.label !== "Pending Requests" && (
+                    <TrendingUp size={12} className="text-emerald-500" />
+                  )}
+                </div>
               </div>
-              <p className="text-[10px] font-black text-text-muted mb-1 uppercase tracking-widest">
-                {kpi.label}
-              </p>
-              <h4 className="text-3xl font-black text-text-primary tracking-tighter">
-                {kpi.value}
-              </h4>
-              <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border/40">
-                <span
-                  className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${kpi.trendUp ? "bg-emerald-50 text-emerald-600" : "bg-slate-50 text-slate-600"}`}
-                >
-                  {kpi.trend}
-                </span>
-                {kpi.trendUp && kpi.label !== "Pending Requests" && (
-                  <TrendingUp size={12} className="text-emerald-500" />
-                )}
-              </div>
-            </div>
-          </Card>
+            </Card>
+          </Link>
         ))}
       </div>
 
@@ -524,52 +534,31 @@ function VendorDashboard({ bookings, user }: { bookings: Booking[]; user: User |
               <Activity size={18} className="text-primary" />
               Quick Actions
             </h3>
-            <div className="space-y-3">
-              <Link href="/dashboard/add-contractor" className="block">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-border/50 hover:border-primary/50 hover:shadow-sm transition-all group">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-                      <Plus size={18} />
+            <div className="space-y-2">
+              {[
+                { href: "/dashboard/add-contractor", icon: Plus, label: "Add New Resource", color: "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white", border: "hover:border-primary/50" },
+                { href: "/dashboard/requests", icon: Clock, label: "Review Pending Requests", color: "bg-callout/10 text-callout group-hover:bg-callout group-hover:text-text-primary", border: "hover:border-callout/50", badge: pendingBookings.length > 0 ? pendingBookings.length : null },
+                { href: "/dashboard/assignments", icon: Briefcase, label: "View Active Assignments", color: "bg-success/10 text-success group-hover:bg-success group-hover:text-white", border: "hover:border-success/50", badge: activeBookings.length > 0 ? activeBookings.length : null },
+                { href: "/dashboard/opportunities", icon: Compass, label: "Browse Job Board", color: "bg-blue-500/10 text-blue-600 group-hover:bg-blue-600 group-hover:text-white", border: "hover:border-blue-500/50" },
+                { href: "/dashboard/bench", icon: Users, label: "Manage Bench", color: "bg-purple-500/10 text-purple-600 group-hover:bg-purple-600 group-hover:text-white", border: "hover:border-purple-500/50" },
+                { href: "/dashboard/settings", icon: Building2, label: "Company Profile", color: "bg-bg-section text-text-secondary group-hover:bg-text-secondary group-hover:text-white", border: "hover:border-text-secondary/50" },
+              ].map(({ href, icon: Icon, label, color, border, badge }) => (
+                <Link href={href} key={href} className="block">
+                  <div className={`flex items-center justify-between p-3 rounded-xl bg-white border border-border/50 ${border} hover:shadow-sm transition-all group`}>
+                    <div className="flex items-center gap-3">
+                      <div className={`p-2 rounded-lg transition-colors ${color}`}>
+                        <Icon size={16} />
+                      </div>
+                      <span className="font-semibold text-sm text-text-primary">{label}</span>
                     </div>
-                    <span className="font-semibold text-sm text-text-primary">
-                      Add New Resource
-                    </span>
+                    {badge != null ? (
+                      <Badge className="bg-callout text-text-primary hover:bg-callout/90 text-xs">{badge}</Badge>
+                    ) : (
+                      <ChevronRight size={15} className="text-text-muted opacity-0 group-hover:opacity-100 transition-all" />
+                    )}
                   </div>
-                  <ArrowUpRight
-                    size={18}
-                    className="text-text-muted group-hover:text-primary transition-colors"
-                  />
-                </div>
-              </Link>
-              <Link href="/dashboard/requests" className="block">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-border/50 hover:border-callout/50 hover:shadow-sm transition-all group">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-callout/10 rounded-lg text-callout group-hover:bg-callout group-hover:text-text-primary transition-colors">
-                      <Clock size={18} />
-                    </div>
-                    <span className="font-semibold text-sm text-text-primary">
-                      Review Pending Requests
-                    </span>
-                  </div>
-                  {pendingBookings.length > 0 && (
-                    <Badge className="bg-callout text-text-primary hover:bg-callout/90">
-                      {pendingBookings.length}
-                    </Badge>
-                  )}
-                </div>
-              </Link>
-              <Link href="/dashboard/settings" className="block">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-border/50 hover:border-text-secondary/50 hover:shadow-sm transition-all group">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-bg-section rounded-lg text-text-secondary group-hover:bg-text-secondary group-hover:text-white transition-colors">
-                      <Building2 size={18} />
-                    </div>
-                    <span className="font-semibold text-sm text-text-primary">
-                      Update Company Profile
-                    </span>
-                  </div>
-                </div>
-              </Link>
+                </Link>
+              ))}
             </div>
           </Card>
 
@@ -686,6 +675,7 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
   // Monthly spend over last 4 months
   const monthlySpendData = [3, 2, 1, 0].map((mOffset) => {
     const d = new Date();
+    d.setDate(1); // prevent day-of-month overflow when subtracting months
     d.setMonth(d.getMonth() - mOffset);
     const yr = d.getFullYear();
     const mo = d.getMonth();
@@ -711,7 +701,7 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
         return total;
       }, 0);
 
-    return { label: monthLabel, value: spend };
+    return { key: `${yr}-${mo}`, label: monthLabel, value: spend };
   });
   const maxMonthSpend = Math.max(...monthlySpendData.map((m) => m.value), 1);
   const hasSpendData = monthlySpendData.some((m) => m.value > 0);
@@ -740,6 +730,7 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
       trendUp: allConfirmed.length > 0,
       color: "bg-emerald-500/10 text-emerald-600",
       borderColor: "border-emerald-500/20",
+      link: "/dashboard/projects",
     },
     {
       label: "Pending Requests",
@@ -756,6 +747,7 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
           : "bg-slate-500/10 text-slate-600",
       borderColor:
         pendingBookings.length > 0 ? "border-amber-500/20" : "border-slate-500/20",
+      link: "/dashboard/my-requests",
     },
     {
       label: "Resources Hired",
@@ -765,6 +757,7 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
       trendUp: true,
       color: "bg-blue-500/10 text-blue-600",
       borderColor: "border-blue-500/20",
+      link: "/dashboard/my-requests",
     },
     {
       label: "Project Completion",
@@ -781,6 +774,7 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
       trendUp: true,
       color: "bg-purple-500/10 text-purple-600",
       borderColor: "border-purple-500/20",
+      link: "/dashboard/projects",
     },
   ];
 
@@ -811,37 +805,39 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
       {/* KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {kpis.map((kpi) => (
-          <Card
-            key={kpi.label}
-            className={`p-6 border relative overflow-hidden group hover:-translate-y-1 hover:shadow-xl transition-all duration-300 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] ${kpi.borderColor}`}
-          >
-            <div
-              className={`absolute top-0 right-0 -mt-8 -mr-8 w-32 h-32 rounded-full opacity-10 blur-3xl transition-opacity duration-500 group-hover:opacity-30 ${kpi.color.split(" ")[0]}`}
-            />
-            <div className="relative z-10">
-              <div className="mb-6">
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${kpi.color}`}>
-                  <kpi.icon size={24} />
+          <Link href={kpi.link} key={kpi.label}>
+            <Card
+              className={`p-6 border relative overflow-hidden group hover:-translate-y-1 hover:shadow-xl transition-all duration-300 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] cursor-pointer ${kpi.borderColor}`}
+            >
+              <div
+                className={`absolute top-0 right-0 -mt-8 -mr-8 w-32 h-32 rounded-full opacity-10 blur-3xl transition-opacity duration-500 group-hover:opacity-30 ${kpi.color.split(" ")[0]}`}
+              />
+              <div className="relative z-10">
+                <div className="flex items-start justify-between mb-6">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${kpi.color}`}>
+                    <kpi.icon size={24} />
+                  </div>
+                  <ArrowUpRight size={15} className="text-text-muted opacity-0 group-hover:opacity-100 transition-all group-hover:text-primary" />
+                </div>
+                <p className="text-[10px] font-black text-text-muted mb-1 uppercase tracking-widest">
+                  {kpi.label}
+                </p>
+                <h4 className="text-3xl font-black text-text-primary tracking-tighter">
+                  {kpi.value}
+                </h4>
+                <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border/40">
+                  <span
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${kpi.trendUp ? "bg-emerald-50 text-emerald-600" : "bg-slate-50 text-slate-600"}`}
+                  >
+                    {kpi.trend}
+                  </span>
+                  {kpi.trendUp && kpi.label !== "Pending Requests" && (
+                    <TrendingUp size={12} className="text-emerald-500" />
+                  )}
                 </div>
               </div>
-              <p className="text-[10px] font-black text-text-muted mb-1 uppercase tracking-widest">
-                {kpi.label}
-              </p>
-              <h4 className="text-3xl font-black text-text-primary tracking-tighter">
-                {kpi.value}
-              </h4>
-              <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border/40">
-                <span
-                  className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${kpi.trendUp ? "bg-emerald-50 text-emerald-600" : "bg-slate-50 text-slate-600"}`}
-                >
-                  {kpi.trend}
-                </span>
-                {kpi.trendUp && kpi.label !== "Pending Requests" && (
-                  <TrendingUp size={12} className="text-emerald-500" />
-                )}
-              </div>
-            </div>
-          </Card>
+            </Card>
+          </Link>
         ))}
       </div>
 
@@ -888,7 +884,7 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
                 <div className="flex items-end justify-between gap-4 h-36">
                   {monthlySpendData.map((col) => (
                     <div
-                      key={col.label}
+                      key={col.key}
                       className="flex flex-col items-center gap-3 flex-1 group/bar h-full justify-end"
                     >
                       <div className="w-full max-w-[60px] bg-slate-100/80 rounded-t-lg relative flex items-end justify-center h-full border border-b-0 border-black/5">
@@ -991,52 +987,31 @@ function ClientDashboard({ bookings, user }: { bookings: Booking[]; user?: User 
               <Activity size={18} className="text-primary" />
               Quick Actions
             </h3>
-            <div className="space-y-3">
-              <Link href="/dashboard/browse" className="block">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-border/50 hover:border-primary/50 hover:shadow-sm transition-all group">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-                      <Search size={18} />
+            <div className="space-y-2">
+              {[
+                { href: "/dashboard/browse", icon: Search, label: "Search Marketplace", color: "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white", border: "hover:border-primary/50" },
+                { href: "/dashboard/my-requests", icon: Clock, label: "Track Request Status", color: "bg-blue-500/10 text-blue-600 group-hover:bg-blue-600 group-hover:text-white", border: "hover:border-blue-500/50", badge: pendingBookings.length > 0 ? pendingBookings.length : null },
+                { href: "/dashboard/projects", icon: Briefcase, label: "Active Projects", color: "bg-emerald-500/10 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white", border: "hover:border-emerald-500/50", badge: activeBookings.length > 0 ? activeBookings.length : null },
+                { href: "/dashboard/post-requirement", icon: FilePlus, label: "Post a Requirement", color: "bg-purple-500/10 text-purple-600 group-hover:bg-purple-600 group-hover:text-white", border: "hover:border-purple-500/50" },
+                { href: "/dashboard/my-requirements", icon: FolderOpen, label: "My Job Postings", color: "bg-callout/10 text-callout group-hover:bg-callout group-hover:text-text-primary", border: "hover:border-callout/50" },
+                { href: "/dashboard/settings", icon: Building2, label: "Company Profile", color: "bg-bg-section text-text-secondary group-hover:bg-text-secondary group-hover:text-white", border: "hover:border-text-secondary/50" },
+              ].map(({ href, icon: Icon, label, color, border, badge }) => (
+                <Link href={href} key={href} className="block">
+                  <div className={`flex items-center justify-between p-3 rounded-xl bg-white border border-border/50 ${border} hover:shadow-sm transition-all group`}>
+                    <div className="flex items-center gap-3">
+                      <div className={`p-2 rounded-lg transition-colors ${color}`}>
+                        <Icon size={16} />
+                      </div>
+                      <span className="font-semibold text-sm text-text-primary">{label}</span>
                     </div>
-                    <span className="font-semibold text-sm text-text-primary">
-                      Search Marketplace
-                    </span>
+                    {badge != null ? (
+                      <Badge className="bg-callout text-text-primary hover:bg-callout/90 text-xs">{badge}</Badge>
+                    ) : (
+                      <ChevronRight size={15} className="text-text-muted opacity-0 group-hover:opacity-100 transition-all" />
+                    )}
                   </div>
-                  <ArrowUpRight
-                    size={18}
-                    className="text-text-muted group-hover:text-primary transition-colors"
-                  />
-                </div>
-              </Link>
-              <Link href="/dashboard/my-requests" className="block">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-border/50 hover:border-blue-500/50 hover:shadow-sm transition-all group">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-blue-500/10 rounded-lg text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                      <Clock size={18} />
-                    </div>
-                    <span className="font-semibold text-sm text-text-primary">
-                      Track Request Status
-                    </span>
-                  </div>
-                  {pendingBookings.length > 0 && (
-                    <Badge className="bg-blue-600 text-white hover:bg-blue-700">
-                      {pendingBookings.length}
-                    </Badge>
-                  )}
-                </div>
-              </Link>
-              <Link href="/dashboard/settings" className="block">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-border/50 hover:border-text-secondary/50 hover:shadow-sm transition-all group">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-bg-section rounded-lg text-text-secondary group-hover:bg-text-secondary group-hover:text-white transition-colors">
-                      <Building2 size={18} />
-                    </div>
-                    <span className="font-semibold text-sm text-text-primary">
-                      Update Company Profile
-                    </span>
-                  </div>
-                </div>
-              </Link>
+                </Link>
+              ))}
             </div>
           </Card>
         </div>
@@ -1056,6 +1031,7 @@ function BookingRow({
 }) {
   const { activeRole } = useAuth();
   const isExtensionPending = booking.extensionStatus === "pending";
+  const rowHref = activeRole === "vendor" ? "/dashboard/requests" : "/dashboard/my-requests";
 
   return (
     <div
@@ -1076,7 +1052,7 @@ function BookingRow({
               : "bg-transparent group-hover:bg-border"
         }`}
       />
-      <div className="flex items-start gap-4 flex-1 z-10 pl-2">
+      <Link href={rowHref} className="flex items-start gap-4 flex-1 z-10 pl-2 min-w-0">
         <div
           className={`p-3 rounded-2xl flex items-center justify-center shrink-0 shadow-sm border ${
             booking.status === "pending"
@@ -1126,7 +1102,7 @@ function BookingRow({
             )}
           </div>
         </div>
-      </div>
+      </Link>
       <div className="text-right flex flex-col items-end gap-3 ml-4 z-10">
         <div className="flex flex-col items-end gap-2">
           {booking.status === "pending" && highlight && (

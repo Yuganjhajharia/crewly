@@ -13,6 +13,7 @@ export const users = pgTable('users', {
   location: text('location'),
   role: text('role').notNull(), // 'vendor', 'client', 'both'
   currency: text('currency'), // 'INR', 'USD', 'GBP', etc.
+  gstNumber: text('gst_number'),
   empanelledClients: text('empanelled_clients').array(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   isEmailVerified: boolean('is_email_verified').default(false).notNull(),
@@ -102,13 +103,23 @@ export const proposals = pgTable('proposals', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+export const connections = pgTable('connections', {
+  id: serial('id').primaryKey(),
+  vendorId: integer('vendor_id').references(() => users.id).notNull(),
+  clientId: integer('client_id').references(() => users.id).notNull(),
+  initiatedBy: text('initiated_by').notNull(), // 'vendor' | 'client'
+  status: text('status').notNull().default('pending'), // 'pending' | 'approved' | 'rejected'
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
 export const notifications = pgTable('notifications', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').references(() => users.id).notNull(),
-  type: text('type').notNull(), // 'booking_request', 'booking_accepted', 'booking_declined', 'proposal_received', 'status_change', 'requirement_posted'
+  type: text('type').notNull(), // 'booking_request', 'booking_accepted', 'booking_declined', 'proposal_received', 'status_change', 'requirement_posted', 'connection_request', 'connection_approved', 'connection_rejected'
   message: text('message').notNull(),
   isRead: boolean('is_read').default(false).notNull(),
   relatedBookingId: integer('related_booking_id').references(() => bookings.id),
   relatedRequirementId: integer('related_requirement_id').references(() => requirements.id),
+  relatedConnectionId: integer('related_connection_id'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });

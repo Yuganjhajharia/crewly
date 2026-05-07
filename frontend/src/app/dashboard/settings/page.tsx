@@ -23,7 +23,10 @@ export default function SettingsPage() {
     industry: "",
     website: "",
     location: "",
+    gstNumber: "",
   });
+
+  const showGST = user?.role === "client" || user?.role === "both";
 
   const [message, setMessage] = useState<{ text: string, type: "success" | "error" } | null>(null);
 
@@ -53,6 +56,7 @@ export default function SettingsPage() {
         industry: user.industry || "",
         website: user.website || "",
         location: user.location || "",
+        gstNumber: user.gstNumber || "",
       });
     }
   }, [user]);
@@ -181,6 +185,20 @@ export default function SettingsPage() {
             value={companyForm.location}
             onChange={(e) => setCompanyForm(prev => ({ ...prev, location: e.target.value }))}
           />
+          {showGST && (
+            <div>
+              <Input
+                label="GST Number"
+                placeholder="22AAAAA0000A1Z5"
+                value={companyForm.gstNumber}
+                onChange={(e) => setCompanyForm(prev => ({ ...prev, gstNumber: e.target.value.toUpperCase() }))}
+                maxLength={15}
+              />
+              <p className="text-xs text-text-muted mt-1">
+                Shown to vendors as a trust signal when they connect with you
+              </p>
+            </div>
+          )}
           <Button className="gap-2" onClick={handleCompanySave} disabled={updateProfileMutation.isPending}>
             {updateProfileMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
             Save Changes

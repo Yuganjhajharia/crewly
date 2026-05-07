@@ -142,6 +142,13 @@ export default function OpportunitiesPage() {
                                     </div>
                                 </div>
                             )}
+                            {req.visibility === 'network' && (
+                                <div className="absolute top-0 right-0">
+                                    <div className="bg-indigo-500 text-white text-[10px] font-black uppercase tracking-widest px-8 py-1 pb-1.5 shadow-sm transform translate-x-6 translate-y-2 rotate-45 flex justify-center w-32">
+                                        Network
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Success Toast */}
                             {successReqId === req.id && (

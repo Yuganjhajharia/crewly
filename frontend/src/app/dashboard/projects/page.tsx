@@ -16,18 +16,13 @@ import {
   Workflow,
   SearchX,
   Loader2,
-  MoreHorizontal
+  Settings2,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/store/AuthContext";
 import { useState } from "react";
+import { ManageProjectSheet } from "@/components/modals/ManageProjectSheet";
 
 export default function ProjectsPage() {
   const { user, activeRole } = useAuth();
@@ -44,6 +39,10 @@ export default function ProjectsPage() {
   });
 
   const { data: myBookings = [], isLoading } = trpc.bookings.getMine.useQuery();
+
+  const managingProject = managingProjectId !== null
+    ? myBookings.find((b) => b.id === managingProjectId) ?? null
+    : null;
 
   // Filter projects by status and dates
   const allConfirmed = myBookings.filter((b) => b.status === "confirmed");
@@ -272,39 +271,15 @@ export default function ProjectsPage() {
                           Requested on {formatDate(project.createdAt)}
                         </span>
 
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              className="font-semibold px-4 h-9 shadow-sm hover:border-primary/30"
-                            >
-                              Manage Project <MoreHorizontal className="ml-2 w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-[180px] p-2 bg-bg-card border border-border shadow-xl rounded-xl">
-                            <DropdownMenuItem
-                              className="text-success font-medium focus:bg-success/10 cursor-pointer rounded-lg px-3 py-2"
-                              onClick={() => {
-                                if (confirm("Mark this project as fully completed?")) {
-                                  updateStatus.mutate({ bookingId: project.id, status: "completed" });
-                                }
-                              }}
-                            >
-                              Complete Project
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="text-danger font-medium focus:bg-danger/10 cursor-pointer rounded-lg px-3 py-2"
-                              onClick={() => {
-                                if (confirm("Are you sure you want to cancel this project?")) {
-                                  updateStatus.mutate({ bookingId: project.id, status: "cancelled" });
-                                }
-                              }}
-                            >
-                              Cancel Project
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="font-semibold px-4 h-9 shadow-sm hover:border-primary/30 gap-2"
+                          onClick={() => setManagingProjectId(project.id)}
+                        >
+                          <Settings2 size={15} />
+                          Manage Project
+                        </Button>
                       </div>
                     </Card>
                   );
@@ -422,6 +397,17 @@ export default function ProjectsPage() {
           </div>
         )}
       </div>
+
+      {managingProject && (
+        <ManageProjectSheet
+          project={managingProject}
+          isVendorMode={isVendorMode}
+          isLoading={updateStatus.isPending}
+          onClose={() => setManagingProjectId(null)}
+          onComplete={(id) => updateStatus.mutate({ bookingId: id, status: "completed" })}
+          onCancel={(id) => updateStatus.mutate({ bookingId: id, status: "cancelled" })}
+        />
+      )}
     </div>
   );
 }

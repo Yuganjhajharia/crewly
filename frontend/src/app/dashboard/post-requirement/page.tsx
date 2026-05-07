@@ -10,7 +10,7 @@ import {
   FilePlus, CheckCircle, ArrowLeft, Loader2,
   ArrowRight, Briefcase, GraduationCap, MapPin,
   IndianRupee, Check, X, Clock, Globe,
-  FileText, Building, Users, Eye
+  FileText, Building, Users, Eye, Network
 } from "lucide-react";
 import Link from "next/link";
 import { trpc } from "@/lib/trpc/client";
@@ -42,10 +42,13 @@ export default function PostRequirementPage() {
     startDate: "",
     endDate: "",
     headcount: "1",
-    visibility: "global" as "global" | "anonymous",
+    visibility: "global" as "global" | "anonymous" | "network",
   });
 
   const utils = trpc.useUtils();
+  const { data: myConnections = [] } = trpc.connections.getMyConnections.useQuery();
+  const networkSize = myConnections.length;
+
   const createRequirement = trpc.requirements.create.useMutation({
     onSuccess: () => {
       utils.requirements.getMine.invalidate();
@@ -481,14 +484,17 @@ export default function PostRequirementPage() {
 
                   <div className="pt-4 mt-2 border-t border-border">
                     <label className="block text-sm font-medium text-text-primary mb-3">Posting Visibility</label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div
                         className={`p-4 rounded-xl border flex cursor-pointer transition-colors ${formData.visibility === 'global' ? 'bg-primary/5 border-primary shadow-sm' : 'bg-white border-border hover:bg-bg-main'}`}
                         onClick={() => handleChange('visibility', 'global')}
                       >
                         <div className="flex-1">
-                          <h4 className={`text-sm font-bold mb-1 ${formData.visibility === 'global' ? 'text-primary' : 'text-text-primary'}`}>Global (Public)</h4>
-                          <p className="text-xs text-text-secondary">Shows your company name to all vendors.</p>
+                          <div className="flex items-center gap-1.5 mb-1">
+                            <Globe size={13} className={formData.visibility === 'global' ? 'text-primary' : 'text-text-muted'} />
+                            <h4 className={`text-sm font-bold ${formData.visibility === 'global' ? 'text-primary' : 'text-text-primary'}`}>Public</h4>
+                          </div>
+                          <p className="text-xs text-text-secondary">Visible to all vendors with your company name shown.</p>
                         </div>
                         <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${formData.visibility === 'global' ? 'bg-primary border-primary' : 'border-text-muted bg-white'}`}>
                           {formData.visibility === 'global' && <Check size={12} className="text-white" />}
@@ -499,11 +505,33 @@ export default function PostRequirementPage() {
                         onClick={() => handleChange('visibility', 'anonymous')}
                       >
                         <div className="flex-1">
-                          <h4 className={`text-sm font-bold mb-1 ${formData.visibility === 'anonymous' ? 'text-primary' : 'text-text-primary'}`}>Anonymous</h4>
-                          <p className="text-xs text-text-secondary">Hides your company identity on the board.</p>
+                          <div className="flex items-center gap-1.5 mb-1">
+                            <Eye size={13} className={formData.visibility === 'anonymous' ? 'text-primary' : 'text-text-muted'} />
+                            <h4 className={`text-sm font-bold ${formData.visibility === 'anonymous' ? 'text-primary' : 'text-text-primary'}`}>Anonymous</h4>
+                          </div>
+                          <p className="text-xs text-text-secondary">Visible to all vendors but your identity is hidden.</p>
                         </div>
                         <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${formData.visibility === 'anonymous' ? 'bg-primary border-primary' : 'border-text-muted bg-white'}`}>
                           {formData.visibility === 'anonymous' && <Check size={12} className="text-white" />}
+                        </div>
+                      </div>
+                      <div
+                        className={`p-4 rounded-xl border flex transition-colors ${networkSize === 0 ? 'opacity-60 cursor-not-allowed bg-bg-section border-border' : `cursor-pointer ${formData.visibility === 'network' ? 'bg-primary/5 border-primary shadow-sm' : 'bg-white border-border hover:bg-bg-main'}`}`}
+                        onClick={() => networkSize > 0 && handleChange('visibility', 'network')}
+                      >
+                        <div className="flex-1">
+                          <div className="flex items-center gap-1.5 mb-1">
+                            <Network size={13} className={formData.visibility === 'network' ? 'text-primary' : 'text-text-muted'} />
+                            <h4 className={`text-sm font-bold ${formData.visibility === 'network' ? 'text-primary' : 'text-text-primary'}`}>My Network</h4>
+                          </div>
+                          <p className="text-xs text-text-secondary">
+                            {networkSize === 0
+                              ? 'Add vendors to your network to enable this option.'
+                              : `Visible only to your ${networkSize} connected vendor${networkSize === 1 ? '' : 's'}.`}
+                          </p>
+                        </div>
+                        <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${formData.visibility === 'network' ? 'bg-primary border-primary' : 'border-text-muted bg-white'}`}>
+                          {formData.visibility === 'network' && <Check size={12} className="text-white" />}
                         </div>
                       </div>
                     </div>
@@ -536,7 +564,7 @@ export default function PostRequirementPage() {
                         </div>
                       </div>
                       <Badge variant="available" className="text-xs uppercase px-3 py-1 bg-primary/10 text-primary border-primary/20">
-                        {formData.visibility} visibility
+                        {formData.visibility === 'network' ? 'Network only' : `${formData.visibility} visibility`}
                       </Badge>
                     </div>
 

@@ -29,6 +29,7 @@ import {
   ChevronLeft,
   FilePlus,
   Compass,
+  Network,
 } from "lucide-react";
 
 const vendorNav = [
@@ -37,6 +38,7 @@ const vendorNav = [
   { href: "/dashboard/add-contractor", label: "Add Resource", icon: UserPlus },
   { href: "/dashboard/requests", label: "Incoming Requests", icon: Inbox, pendingKey: "vendor" },
   { href: "/dashboard/opportunities", label: "Job Board", icon: Compass },
+  { href: "/dashboard/my-network", label: "My Network", icon: Network },
   { href: "/dashboard/assignments", label: "Active Assignments", icon: Briefcase },
   { href: "/dashboard/earnings", label: "Earnings", icon: DollarSign },
 ];
@@ -47,6 +49,7 @@ const clientNav = [
   { href: "/dashboard/post-requirement", label: "Post Requirement", icon: FilePlus },
   { href: "/dashboard/my-requirements", label: "My Job Postings", icon: Briefcase },
   { href: "/dashboard/my-requests", label: "My Requests", icon: FileText, pendingKey: "client" },
+  { href: "/dashboard/my-network", label: "My Network", icon: Network, pendingKey: "networkClient" },
   { href: "/dashboard/projects", label: "Active Projects", icon: FolderOpen },
 ];
 
@@ -78,6 +81,7 @@ const pageTitleMap: Record<string, string> = {
   "/dashboard/my-requirements": "My Job Postings",
   "/dashboard/my-requests": "My Requests",
   "/dashboard/projects": "Active Projects",
+  "/dashboard/my-network": "My Network",
   "/dashboard/notifications": "Notifications",
   "/dashboard/settings": "Settings",
   "/dashboard/contractors": "Contractor Profile",
@@ -120,6 +124,10 @@ function DashboardInner({ children }: { children: React.ReactNode }) {
   const { data: myContractors = [] } = trpc.contractors.getMine.useQuery(undefined, {
     enabled: !!user && activeRole === "vendor",
   });
+  const { data: pendingConnectionRequests = [] } = trpc.connections.getPendingRequests.useQuery(
+    undefined,
+    { enabled: !!user && activeRole === "client" }
+  );
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
@@ -157,6 +165,7 @@ function DashboardInner({ children }: { children: React.ReactNode }) {
     if (!pendingKey) return 0;
     if (pendingKey === "vendor") return vendorPendingCount;
     if (pendingKey === "client") return clientPendingCount;
+    if (pendingKey === "networkClient") return pendingConnectionRequests.length;
     return 0;
   };
 

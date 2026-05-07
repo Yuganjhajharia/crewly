@@ -24,7 +24,8 @@ import {
     Star,
     ThumbsDown,
     ThumbsUp,
-    MessageSquare
+    MessageSquare,
+    Network
 } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -165,6 +166,11 @@ export default function MyRequirementsPage() {
                                                     {req.visibility === 'anonymous' && (
                                                         <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded border border-amber-200">
                                                             <Eye size={10} /> Anonymous
+                                                        </span>
+                                                    )}
+                                                    {req.visibility === 'network' && (
+                                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded border border-indigo-200">
+                                                            <Network size={10} /> Network only
                                                         </span>
                                                     )}
                                                     {pCount > 0 && (

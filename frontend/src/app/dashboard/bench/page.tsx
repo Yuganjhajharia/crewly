@@ -3,14 +3,13 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
 import Link from "next/link";
 import {
-  Plus, Search, Edit, Loader2, ToggleLeft, ToggleRight,
-  Users, Filter, SlidersHorizontal, MapPin, Briefcase,
-  IndianRupee, Star, Download, Archive, ShieldCheck, UserCheck, LayoutGrid, List,
-  Clock, Globe, Calendar, Upload, FileSpreadsheet, AlertCircle, CheckCircle, X
+  Plus, Search, Edit, Loader2,
+  Users, Filter, MapPin, Briefcase,
+  Download, LayoutGrid, List,
+  Clock, Globe, Upload, FileSpreadsheet, AlertCircle, CheckCircle, X
 } from "lucide-react";
 import { useState, useMemo, useRef } from "react";
 import {
@@ -40,6 +39,7 @@ export default function BenchPage() {
   const [selectedLocationPref, setSelectedLocationPref] = useState("all");
   const [selectedExperience, setSelectedExperience] = useState("all");
   const [selectedRateType, setSelectedRateType] = useState("all");
+  const [locationSearch, setLocationSearch] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [showImportModal, setShowImportModal] = useState(false);
   const [csvData, setCsvData] = useState<Record<string, string>[]>([]);
@@ -72,8 +72,6 @@ export default function BenchPage() {
       setCsvError(err.message || "Failed to import contractors");
     },
   });
-
-  const CSV_HEADERS = ["name","trade","primarySkill","secondarySkills","experienceYears","relevantExperience","location","locationPreference","specificLocations","rateType","rateAmount","availabilityType","availableFrom","bio","resumeUrl"];
 
   const handleDownloadTemplate = async () => {
     const workbook = new ExcelJS.Workbook();
@@ -377,8 +375,7 @@ export default function BenchPage() {
     });
   }, [contractors, search, statusFilter, selectedTrade, selectedLocation, selectedSkill, selectedLocationPref, selectedExperience, selectedRateType]);
 
-  const getAvailableCount = () => contractors.filter(c => c.availabilityType === "immediate" || c.isAvailable).length;
-  const getAssignedCount = () => contractors.filter(c => !(c.availabilityType === "immediate" || c.isAvailable)).length;
+
 
   const getRateDisplay = (c: typeof contractors[0]) => {
     const amount = c.rateAmount || c.dayRate || 0;
@@ -740,7 +737,7 @@ export default function BenchPage() {
                     </DropdownMenu>
                   </th>
                   <th className="p-4 whitespace-nowrap">
-                    <DropdownMenu>
+                    <DropdownMenu onOpenChange={(open) => { if (!open) setLocationSearch(""); }}>
                       <DropdownMenuTrigger asChild>
                         <div className="flex items-center gap-1.5 cursor-pointer hover:text-text-primary transition-colors select-none">
                           Location
@@ -751,14 +748,26 @@ export default function BenchPage() {
                           )}
                         </div>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-52 bg-white border border-border/60 shadow-xl rounded-xl p-1 max-h-64 overflow-y-auto">
-                        <DropdownMenuRadioGroup value={selectedLocation} onValueChange={setSelectedLocation}>
-                          <DropdownMenuRadioItem value="all" className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-text-secondary hover:bg-bg-section hover:text-text-primary">All Locations</DropdownMenuRadioItem>
-                          <div className="my-1 border-t border-border/50" />
-                          {LOCATIONS.map(l => (
-                            <DropdownMenuRadioItem key={l} value={l} className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">{l}</DropdownMenuRadioItem>
-                          ))}
-                        </DropdownMenuRadioGroup>
+                      <DropdownMenuContent align="start" className="w-52 bg-white border border-border/60 shadow-xl rounded-xl p-1">
+                        <div className="px-2 pt-1 pb-2">
+                          <input
+                            autoFocus
+                            placeholder="Search cities..."
+                            value={locationSearch}
+                            onChange={(e) => setLocationSearch(e.target.value)}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            className="w-full h-7 px-2.5 text-xs rounded-lg border border-border bg-bg-section focus:outline-none focus:border-primary"
+                          />
+                        </div>
+                        <div className="max-h-56 overflow-y-auto">
+                          <DropdownMenuRadioGroup value={selectedLocation} onValueChange={setSelectedLocation}>
+                            <DropdownMenuRadioItem value="all" className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-text-secondary hover:bg-bg-section hover:text-text-primary">All Locations</DropdownMenuRadioItem>
+                            <div className="my-1 border-t border-border/50" />
+                            {LOCATIONS.filter(l => l.toLowerCase().includes(locationSearch.toLowerCase())).map(l => (
+                              <DropdownMenuRadioItem key={l} value={l} className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium hover:bg-bg-section">{l}</DropdownMenuRadioItem>
+                            ))}
+                          </DropdownMenuRadioGroup>
+                        </div>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </th>

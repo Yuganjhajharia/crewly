@@ -182,6 +182,7 @@ export const authRouter = router({
           industry: user.industry,
           website: user.website,
           location: user.location,
+          gstNumber: user.gstNumber,
           role: user.role,
           onboardingCompleted: user.onboardingCompleted,
         },
@@ -227,6 +228,7 @@ export const authRouter = router({
           industry: user.industry,
           website: user.website,
           location: user.location,
+          gstNumber: user.gstNumber,
           role: user.role, onboardingCompleted: user.onboardingCompleted,
         },
       };
@@ -274,6 +276,7 @@ export const authRouter = router({
         industry: user.industry,
         website: user.website,
         location: user.location,
+        gstNumber: user.gstNumber,
         role: user.role, onboardingCompleted: user.onboardingCompleted,
       };
     } catch {

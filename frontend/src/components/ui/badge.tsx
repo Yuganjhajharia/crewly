@@ -14,8 +14,8 @@ const variantStyles: Record<string, string> = {
   pending: "bg-warning text-yellow-800",
   confirmed: "bg-success-bg text-green-800",
   declined: "bg-error text-red-800",
-  completed: "bg-secondary text-blue-800",
-  secondary: "bg-secondary text-blue-800",
+  completed: "bg-secondary text-emerald-800",
+  secondary: "bg-secondary text-emerald-800",
   cancelled: "bg-gray-200 text-gray-600",
   default: "bg-bg-main text-text-secondary",
 };
