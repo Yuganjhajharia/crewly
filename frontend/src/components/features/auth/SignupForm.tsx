@@ -51,7 +51,7 @@ export function SignupForm() {
     onSuccess: () => {
       setIsSuccess(true);
       setTimeout(() => {
-        router.push(`/login?email=${encodeURIComponent(email)}&new=true`);
+        router.push(`/login?email=${encodeURIComponent(email)}`);
       }, 3000);
     },
     onError: (err) => {
@@ -116,7 +116,7 @@ export function SignupForm() {
         </motion.div>
         <h2 className="text-3xl font-bold text-text-primary mb-3">Welcome Aboard!</h2>
         <p className="text-text-secondary text-lg mb-10">
-          Your account has been created. Redirecting you to verify your email...
+          Your account has been created. Redirecting you to sign in...
         </p>
         <Loader2 className="animate-spin mx-auto text-primary" size={28} />
       </Card>

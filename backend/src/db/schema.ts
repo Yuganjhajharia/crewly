@@ -18,8 +18,6 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   isEmailVerified: boolean('is_email_verified').default(false).notNull(),
   onboardingCompleted: boolean('onboarding_completed').default(false).notNull(),
-  otpCode: text('otp_code'),
-  otpExpiresAt: timestamp('otp_expires_at'),
 });
 
 export const contractors = pgTable('contractors', {
