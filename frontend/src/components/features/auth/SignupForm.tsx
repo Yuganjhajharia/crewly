@@ -106,7 +106,7 @@ export function SignupForm() {
 
   if (isSuccess) {
     return (
-      <Card className="p-8 sm:p-12 shadow-sm text-center border-none bg-white">
+      <Card className="p-8 sm:p-12 shadow-md text-center border-border bg-white">
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
@@ -130,7 +130,7 @@ export function SignupForm() {
   };
 
   return (
-    <Card className="p-8 sm:p-12 shadow-xl border-none bg-white relative overflow-hidden">
+    <Card className="p-8 sm:p-12 shadow-md border-border bg-white relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-bl-full -mr-16 -mt-16" />
 
