@@ -19,7 +19,7 @@ export function CTASection() {
           <h2 className="text-3xl md:text-4xl font-semibold text-white mb-4">
             Ready to find your crew?
           </h2>
-          <p className="text-gray-400 text-lg mb-8">
+          <p className="text-white/60 text-lg mb-8">
             Join hundreds of companies already using Crewly to hire contractors
             faster. Get started in under 2 minutes.
           </p>
@@ -37,7 +37,7 @@ export function CTASection() {
               <Button
                 variant="secondary"
                 size="lg"
-                className="border-gray-600 text-white hover:bg-white/10"
+                className="border-white/30 text-white hover:bg-white/10"
               >
                 Talk to Sales
               </Button>

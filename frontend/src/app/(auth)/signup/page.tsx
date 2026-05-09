@@ -9,24 +9,24 @@ export const metadata = {
 
 export default function SignupPage() {
   return (
-    <div className="min-h-screen bg-white flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-bg-main flex flex-col lg:flex-row">
       {/* Left Side: Marketing Sidebar */}
       <SignupSidebar />
 
       {/* Right Side: Signup Form */}
-      <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-10 sm:py-16 bg-bg-section/30">
+      <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-10 sm:py-16 bg-bg-main">
         <div className="w-full max-w-[540px]">
           {/* Logo & Header (Visible on Mobile) */}
           <div className="text-center mb-10 lg:text-left lg:mb-12">
             <Link href="/" className="inline-flex items-center gap-2.5 mb-8 group">
-              <div className="w-11 h-11 bg-primary rounded-xl flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-                <span className="text-white font-bold text-lg">C</span>
+              <div className="w-11 h-11 bg-primary rounded-xl flex items-center justify-center shadow-md group-hover:bg-primary-hover transition-colors">
+                <span className="text-white font-black text-lg">C</span>
               </div>
-              <span className="text-2xl font-semibold text-text-primary tracking-tight">
+              <span className="text-2xl font-extrabold text-text-primary tracking-tight">
                 Crewly
               </span>
             </Link>
-            <h1 className="text-2xl sm:text-4xl font-bold text-text-primary mb-2 tracking-tight">
+            <h1 className="text-2xl sm:text-4xl font-black text-text-primary mb-2 tracking-tight">
               Get started with Crewly
             </h1>
             <p className="text-text-secondary text-base sm:text-lg">
@@ -43,7 +43,7 @@ export default function SignupPage() {
               Already have an account?{" "}
               <Link
                 href="/login"
-                className="font-bold text-primary hover:underline underline-offset-4 transition-all"
+                className="font-bold text-callout hover:text-callout/80 transition-colors"
               >
                 Log in
               </Link>

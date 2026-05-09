@@ -4,7 +4,7 @@ import Link from "next/link";
 
 export function RoleSplitSection() {
   return (
-    <section className="py-24 bg-white relative overflow-hidden">
+    <section className="py-24 bg-bg-main relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-16">
           <h2 className="text-3xl md:text-4xl font-bold text-text-primary mb-4">
@@ -32,7 +32,7 @@ export function RoleSplitSection() {
               <ul className="space-y-4 mb-8">
                 {["List roles anonymously", "Set custom day-rates", "Direct B2B placements"].map((feature, i) => (
                   <li key={i} className="flex items-center text-text-primary font-medium">
-                    <div className="w-5 h-5 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3 flex-shrink-0">
+                    <div className="w-5 h-5 rounded-full bg-secondary text-success flex items-center justify-center mr-3 flex-shrink-0">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3"><polyline points="20 6 9 17 4 12"></polyline></svg>
                     </div>
                     {feature}
@@ -40,7 +40,7 @@ export function RoleSplitSection() {
                 ))}
               </ul>
 
-              <Link href="/signup" className="inline-flex items-center font-semibold text-amber-600 hover:text-amber-700 transition-colors">
+              <Link href="/signup" className="inline-flex items-center font-semibold text-callout hover:text-callout/80 transition-colors">
                 List your bench <ArrowRight className="ml-2 w-4 h-4" />
               </Link>
             </div>
@@ -55,13 +55,13 @@ export function RoleSplitSection() {
                 <Building2 size={28} />
               </div>
               <h3 className="text-2xl font-bold text-white mb-3">Scale Projects Instantly</h3>
-              <p className="text-gray-400 mb-8 leading-relaxed">
+              <p className="text-white/60 mb-8 leading-relaxed">
                 Bypass the 3-week hiring process. Book entire feature teams or individual contractors in one click using clear day-rates.
               </p>
               
               <ul className="space-y-4 mb-8">
                 {["Skip the recruiting wait", "Pre-vetted agencies only", "Instant availability data"].map((feature, i) => (
-                  <li key={i} className="flex items-center text-gray-300 font-medium">
+                  <li key={i} className="flex items-center text-white/80 font-medium">
                     <div className="w-5 h-5 rounded-full bg-white/20 text-white flex items-center justify-center mr-3 flex-shrink-0">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3"><polyline points="20 6 9 17 4 12"></polyline></svg>
                     </div>
@@ -70,7 +70,7 @@ export function RoleSplitSection() {
                 ))}
               </ul>
 
-              <Link href="/signup" className="inline-flex items-center font-semibold text-white hover:text-gray-300 transition-colors">
+              <Link href="/signup" className="inline-flex items-center font-semibold text-white hover:text-white/80 transition-colors">
                 Hire contractors <ArrowRight className="ml-2 w-4 h-4" />
               </Link>
             </div>
