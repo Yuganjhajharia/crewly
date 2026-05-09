@@ -6,15 +6,11 @@ import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { TRPCError } from '@trpc/server';
-import { sendOTPEmail, generateOTP } from '../../services/email';
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is required. Set it in your .env file.');
 }
 const JWT_SECRET: string = process.env.JWT_SECRET;
-
-// In-memory rate limiter for OTP requests (email → array of timestamps)
-const otpRateLimitMap = new Map<string, number[]>();
 
 
 // Signup input schema
@@ -93,7 +89,7 @@ export const authRouter = router({
         email: input.email,
         password: hashedPassword,
         role: input.role,
-        isEmailVerified: false, // will verify via first OTP
+        isEmailVerified: true,
       }).returning();
 
       if (!user) {
@@ -102,90 +98,7 @@ export const authRouter = router({
 
       return {
         success: true,
-        message: 'Account created. Please check your email for a verification code.',
-      };
-    }),
-
-  requestOtp: publicProcedure
-    .input(z.object({ email: z.string().email() }))
-    .mutation(async ({ input }) => {
-      // Rate limit: max 3 OTP requests per email per 15 minutes
-      const now = Date.now();
-      const windowMs = 15 * 60 * 1000; // 15 minutes
-      const maxAttempts = 3;
-
-      const attempts = otpRateLimitMap.get(input.email) || [];
-      // Clean old entries outside the window
-      const recentAttempts = attempts.filter((t: number) => now - t < windowMs);
-
-      if (recentAttempts.length >= maxAttempts) {
-        throw new TRPCError({ 
-          code: 'TOO_MANY_REQUESTS', 
-          message: 'Too many verification code requests. Please wait 15 minutes before trying again.' 
-        });
-      }
-
-      recentAttempts.push(now);
-      otpRateLimitMap.set(input.email, recentAttempts);
-
-      const [user] = await db.select().from(users).where(eq(users.email, input.email));
-      if (!user) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'No account found with this email' });
-      }
-
-      const otp = generateOTP();
-      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-
-      await db.update(users)
-        .set({ 
-          otpCode: otp, 
-          otpExpiresAt: expiresAt 
-        })
-        .where(eq(users.id, user.id));
-
-      await sendOTPEmail(input.email, otp);
-
-      return { success: true };
-    }),
-
-  verifyOtp: publicProcedure
-    .input(z.object({ email: z.string().email(), otp: z.string() }))
-    .mutation(async ({ ctx, input }) => {
-      const [user] = await db.select().from(users).where(eq(users.email, input.email));
-      if (!user) throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' });
-      
-      if (!user.otpCode || user.otpCode !== input.otp) {
-        throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Invalid verification code' });
-      }
-
-      if (user.otpExpiresAt && new Date() > user.otpExpiresAt) {
-        throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Verification code has expired' });
-      }
-
-      // Clear the code so it can't be used again
-      await db.update(users)
-        .set({ isEmailVerified: true, otpCode: null, otpExpiresAt: null })
-        .where(eq(users.id, user.id));
-
-      const token = generateToken(user);
-      setAuthCookie(ctx.res, token);
-
-      return {
-        token,
-        user: {
-          id: user.id,
-          email: user.email,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          companyName: user.companyName,
-          phone: user.phone,
-          industry: user.industry,
-          website: user.website,
-          location: user.location,
-          gstNumber: user.gstNumber,
-          role: user.role,
-          onboardingCompleted: user.onboardingCompleted,
-        },
+        message: 'Account created successfully.',
       };
     }),
 
@@ -204,14 +117,6 @@ export const authRouter = router({
         throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Invalid email or password' });
       }
       
-      // Enforce email verification (OTP stage)
-      if (user.isEmailVerified === false) {
-        throw new TRPCError({ 
-          code: 'UNAUTHORIZED', 
-          message: 'EMAIL_UNVERIFIED'
-        });
-      }
-
       // Generate token and set httpOnly cookie
       const token = generateToken(user);
       setAuthCookie(ctx.res, token);
